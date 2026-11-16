@@ -15,22 +15,22 @@
   html, body { margin:0; height:100%; user-select:none; background:var(--bg); color:var(--text); font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; overflow:hidden; }
   header { display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); height:50px; background:var(--card); z-index:20; }
   header h1 { margin:0; font-size:16px; color:var(--text); white-space:nowrap; }
-  .tabs { display:flex; gap:4px; }
-  .tab { background:transparent; color:var(--muted); padding:6px 12px; font-size:13px; border-radius:6px; }
+  .tabs { display:flex; gap:4px; flex-shrink:0; }
+  .tab { background:transparent; color:var(--muted); padding:6px 12px; font-size:13px; border-radius:6px; white-space:nowrap; }
   .tab.active { background:var(--accent); color:#fff; font-weight:bold; }
-  .cloud-bar { margin-left:auto; display:flex; align-items:center; gap:5px; }
-  .cloud-bar input { width:95px; padding:5px 7px; font-size:12px; background:#11131b; color:var(--text); border:1px solid var(--line); border-radius:6px; }
+  .cloud-bar { margin-left:auto; display:flex; align-items:center; gap:5px; flex-shrink:0; }
+  .cloud-bar input { width:90px; padding:5px 7px; font-size:12px; background:#11131b; color:var(--text); border:1px solid var(--line); border-radius:6px; }
   .cloud-bar button { padding:5px 9px; font-size:12px; white-space:nowrap; }
   button { cursor:pointer; border:none; border-radius:6px; font-family:inherit; color:var(--text); background:var(--btn); transition:background .15s; }
   button:hover { background:var(--btnh); }
   button:disabled { opacity:.45; cursor:not-allowed; }
   label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
   textarea, select, input[type=number], input[type=text] { width:100%; background:#11131b; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font-size:13px; font-family:inherit; user-select:text; }
-  textarea { min-height:70px; resize:vertical; }
+  textarea { min-height:68px; resize:vertical; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
   .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .check { display:flex; align-items:center; gap:7px; margin-top:7px; font-size:12px; color:var(--text); cursor:pointer; }
-  .primary { width:100%; margin-top:12px; padding:11px; font-size:15px; font-weight:bold; color:#fff; background:var(--accent); }
+  .primary { width:100%; margin-top:10px; padding:12px; font-size:15px; font-weight:bold; color:#fff; background:var(--accent); }
   .primary:hover { background:#4752c4; }
   .act-btn { background:#2b3252; color:#fff; font-weight:bold; }
   .act-btn:hover { background:#3a4470; }
@@ -41,14 +41,15 @@
 
   /* ---------- 生圖頁 ---------- */
   #tab-gen { height:calc(100vh - 50px); overflow-y:auto; }
-  #tab-gen main { max-width:1240px; margin:0 auto; padding:14px; display:grid; grid-template-columns:370px 1fr; gap:16px; }
+  #tab-gen main { max-width:1240px; margin:0 auto; padding:14px; display:grid; grid-template-columns:400px 1fr; gap:16px; }
   .drop { border:2px dashed var(--line); border-radius:8px; padding:12px; text-align:center; color:var(--muted); font-size:12px; cursor:pointer; }
   .refbox { display:flex; gap:10px; align-items:flex-start; margin-top:8px; }
   .refbox img { width:76px; height:76px; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
   .refbox .refinfo { flex:1; font-size:12px; color:var(--muted); }
   .progress { height:5px; background:#11131b; border-radius:99px; overflow:hidden; margin-top:6px; }
   .progress div { height:100%; width:0; background:var(--accent2); transition:width .2s; }
-  .sub-box { background:#11131b; border:1px solid var(--line); border-radius:8px; padding:10px; margin-top:8px; }
+  .sub-box { background:#11131b; border:1px solid var(--line); border-radius:8px; padding:9px; margin-top:8px; }
+  .gpt-box { background:#121726; border:1px solid #334168; border-radius:8px; padding:9px 10px; margin-top:8px; }
   details.fav-drawer { background:#11131b; border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-top:8px; }
   details.fav-drawer summary { cursor:pointer; font-size:12px; font-weight:bold; color:var(--text); list-style:none; display:flex; justify-content:space-between; align-items:center; }
   .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
@@ -131,22 +132,20 @@
   .modal-box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:10px; max-width:92vw; max-height:90vh; width:420px; }
   .eraser-canvas-wrap { position:relative; overflow:auto; max-width:85vw; max-height:65vh; border:1px solid var(--line); border-radius:6px; background:#000; }
 
-  /* 手機專用底部導覽列（電腦版隱藏） */
   #mobileNav { display:none; }
   .drawer-close-bar { display:none; }
 
   /* ---------- 手機版響應式介面（螢幕寬度 <= 860px 自動切換） ---------- */
   @media (max-width: 860px) {
-    header { padding:0 8px; gap:6px; height:46px; }
-    header h1 { font-size:14px; }
-    .tab { padding:5px 8px; font-size:12px; }
-    .cloud-bar input { width:70px; font-size:11px; padding:4px 5px; }
-    .cloud-bar button { padding:4px 6px; font-size:11px; }
+    header { padding:0 8px; gap:6px; height:46px; overflow-x:auto; flex-wrap:nowrap; }
+    header h1 { display:none; }
+    .tab { padding:5px 10px; font-size:12px; }
+    .cloud-bar input { width:68px; font-size:11px; padding:4px 5px; }
+    .cloud-bar button { padding:4px 7px; font-size:11px; }
     #tab-gen { height:calc(100vh - 46px); }
     #tab-gen main { grid-template-columns:1fr; padding:10px; gap:12px; }
     .gallery { grid-template-columns:1fr 1fr; gap:8px; }
 
-    /* 手機版編輯器：全螢幕畫布 + 底部工具列 + 彈出式抽屜面板 */
     #tab-editor { display:flex; flex-direction:column; height:calc(100vh - 46px); }
     .center { flex:1; height:calc(100% - 50px); }
     #stage { padding:10px; }
@@ -186,12 +185,11 @@
     <button class="tab active" data-tab="gen">AI 生圖</button>
     <button class="tab" data-tab="editor">排版編輯</button>
   </div>
-  <!-- Firebase 雲端專案同步列 -->
   <div class="cloud-bar">
-    <input type="text" id="cloudProjId" placeholder="專案代號" value="card01" title="輸入代號即可在手機與電腦間同步">
-    <button id="cloudSaveBtn" class="act-btn" title="儲存至 Firebase 雲端">☁️ 存雲端</button>
-    <button id="cloudLoadBtn" title="從 Firebase 雲端讀取">📥 讀雲端</button>
-    <button id="cloudCfgBtn" title="設定 Firebase 資料庫網址" style="padding:5px 6px">⚙️</button>
+    <input type="text" id="cloudProjId" placeholder="專案代號" value="card01">
+    <button id="cloudSaveBtn" class="act-btn">☁️ 存雲端</button>
+    <button id="cloudLoadBtn">📥 讀雲端</button>
+    <button id="cloudCfgBtn" style="padding:5px 6px">⚙️</button>
   </div>
 </header>
 
@@ -226,45 +224,76 @@
       </div>
     </div>
 
-    <label for="prompt">畫面描述（支援中英文）</label>
-    <textarea id="prompt" placeholder="例如：使徒保羅站在古希臘雅典衛城石階上向眾人宣教，遠方有帕德嫩神廟"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px">
+      <label for="prompt" style="margin:0">畫面描述（像跟 GPT 說話一樣，打幾個字或長句皆可）</label>
+      <select id="brainMode" style="width:auto;padding:3px 6px;font-size:11px;background:#1f2942;color:#7dd3fc;border-color:#334168">
+        <option value="gpt" selected>🧠 GPT 深度推演模式（自動補足場景與細節）</option>
+        <option value="literal">🎯 字面直譯模式（完全照字面翻譯）</option>
+      </select>
+    </div>
+    <textarea id="prompt" placeholder="例如：羅馬宣教，在雅典 / 一隻狗狂叫 / 櫻花樹下彈吉他的少年"></textarea>
     <div class="chips" id="examples"></div>
+
+    <!-- GPT 級智慧分鏡推演預覽盒 + 連續對話改圖 -->
+    <div class="gpt-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-size:11px;font-weight:bold;color:#7dd3fc">🎬 AI 推演出的英文分鏡劇本（可手動編輯或直接生成）</span>
+        <button id="previewScriptBtn" style="padding:2px 7px;font-size:11px;background:#2b3252;color:#fff">先看推演劇本</button>
+      </div>
+      <textarea id="enPromptPreview" style="min-height:54px;font-size:11px;color:#cbd5e1;padding:6px" placeholder="按下「開始生成」時，AI 會自動將上方的簡短中文推演成完整英文視覺分鏡並顯示於此…"></textarea>
+
+      <!-- 像 ChatGPT 一樣用對話接著改圖 -->
+      <div style="display:flex;gap:5px;margin-top:6px">
+        <input type="text" id="chatRefineInput" placeholder="💬 接著改圖（例：改成夜晚下雨、鏡頭拉遠、多加幾個聽眾）" style="flex:1;font-size:12px;padding:6px 8px">
+        <button id="chatRefineBtn" class="act-btn" style="padding:6px 10px;font-size:12px;white-space:nowrap">對話改圖</button>
+      </div>
+    </div>
 
     <div class="row">
       <div>
-        <label for="style">風格</label>
-        <select id="style">
-          <option value="">不指定</option>
-          <option value="cinematic film still, shot on ARRI Alexa 65, dramatic lighting, 8k movie scene">電影寫實</option>
-          <option value="vintage copperplate etching engraving illustration, fine crosshatching ink lines, antique cream paper background">復古銅版線畫</option>
-          <option value="medieval illuminated manuscript style, aged parchment texture, ornate gold leaf accents, historical tempera">羊皮紙手抄本</option>
-          <option value="epic fantasy digital concept art, heavy brushwork, dynamic rim lighting, rich environment">奇幻厚塗插畫</option>
-          <option value="oil painting, impressionism, visible brush strokes, masterpiece">古典油畫</option>
-          <option value="watercolor painting, soft pastel colors, paper texture">水彩畫</option>
-          <option value="Makoto Shinkai anime film style, vibrant clouds and sky, cinematic lighting, detailed background">日系光影動漫</option>
-          <option value="modern Korean manhwa webtoon illustration, sleek line art, cel-shaded vibrant coloring">韓系網漫</option>
-          <option value="Pop Mart blind box vinyl toy style, cute 3D chibi character, smooth matte PVC texture, Octane render">3D 公仔模型</option>
-          <option value="Unreal Engine 5 photorealistic 3D render, ray tracing global illumination, 8k quality">3D 擬真渲染</option>
-          <option value="traditional chinese ink painting, shuimohua, minimalism">東方水墨</option>
-          <option value="traditional Japanese Ukiyo-e woodblock print, Hokusai style, bold outlines">浮世繪版畫</option>
-          <option value="cyberpunk, neon lights, futuristic city, cinematic">賽博龐克</option>
-          <option value="flat vector illustration, minimal, clean lines, modern graphic style">平面向量插畫</option>
-          <option value="pencil sketch, black and white, hand drawn, detailed shading">鉛筆素描</option>
+        <label for="aiModel">繪圖核心</label>
+        <select id="aiModel">
+          <option value="flux" selected>Flux Pro（綜合理解力最強）</option>
+          <option value="flux-realism">Flux Realism（真實攝影級）</option>
+          <option value="flux-3d">Flux 3D（立體公仔/渲染）</option>
+          <option value="flux-anime">Flux Anime（日韓動漫插畫）</option>
+          <option value="turbo">Turbo（極速預覽）</option>
         </select>
       </div>
       <div>
-        <label for="shotTypeSelect">鏡頭距離</label>
-        <select id="shotTypeSelect">
-          <option value="auto" selected>自動（含場景時保留全身）</option>
-          <option value="wide angle medium-long shot, full body subject in action within detailed environment, expansive background scenery, NOT a close-up">全身人物＋完整背景</option>
-          <option value="extreme wide environmental shot, grand architectural panorama, full scene composition, NOT a close-up">全景大遠景</option>
-          <option value="medium waist-up shot, clear character gesture and expression, visible background">半身中景＋背景</option>
-          <option value="close-up portrait or product shot, intricate features, shallow depth of field">臉部或物品特寫</option>
+        <label for="style">畫面風格</label>
+        <select id="style">
+          <option value="">自動（由 AI 依題材決定）</option>
+          <option value="cinematic movie still, shot on ARRI Alexa 65, natural volumetric lighting, realistic textures, 8k">電影寫實</option>
+          <option value="vintage copperplate etching engraving illustration, fine crosshatching ink lines, antique cream paper background">復古銅版線畫</option>
+          <option value="medieval illuminated manuscript style, aged parchment texture, ornate gold leaf accents, historical tempera">羊皮紙手抄本</option>
+          <option value="epic digital concept art, heavy brushwork, dynamic rim lighting, rich environmental storytelling">厚塗概念插畫</option>
+          <option value="classical oil painting, visible impasto brush strokes, dramatic chiaroscuro lighting">古典油畫</option>
+          <option value="watercolor illustration, soft natural pigment washes, cold press paper texture">水彩畫</option>
+          <option value="Makoto Shinkai anime film style, vibrant clouds and sky, emotional cinematic lighting, detailed background">日系光影動漫</option>
+          <option value="modern cel-shaded webtoon illustration, clean ink line art, vibrant coloring">韓系網漫</option>
+          <option value="3D blind box vinyl figure style, smooth matte PVC texture, Octane render, soft studio lighting">3D 公仔模型</option>
+          <option value="Unreal Engine 5 photorealistic 3D render, ray tracing global illumination, 8k quality">3D 擬真渲染</option>
+          <option value="traditional ink wash painting, expressive zen brush strokes, textured xuan paper">東方水墨</option>
+          <option value="traditional woodblock print, bold outlines, flat mineral pigments">浮世繪版畫</option>
+          <option value="cyberpunk aesthetic, neon lights, futuristic metropolis, rainy reflections">賽博龐克</option>
+          <option value="flat vector graphic illustration, clean geometric shapes, modern palette">平面向量插畫</option>
+          <option value="detailed graphite pencil sketch on textured paper, hand drawn shading">鉛筆素描</option>
         </select>
       </div>
     </div>
 
     <div class="row">
+      <div>
+        <label for="shotTypeSelect">鏡頭景別</label>
+        <select id="shotTypeSelect">
+          <option value="auto" selected>自動（依場景智慧取景）</option>
+          <option value="wide environmental medium-long shot showing full figure in action and expansive background architecture">全身＋完整背景</option>
+          <option value="extreme wide panoramic shot, grand architectural and landscape scale">全景大遠景</option>
+          <option value="medium shot from waist up, clear action and visible environment">半身中景＋背景</option>
+          <option value="detailed close-up shot focusing on the main subject">近距離特寫</option>
+        </select>
+      </div>
       <div>
         <label for="size">尺寸比例</label>
         <select id="size">
@@ -275,17 +304,21 @@
           <option value="720x1280">9:16 直式 (720×1280)</option>
         </select>
       </div>
+    </div>
+
+    <div class="row">
       <div>
         <label for="count">生成張數</label>
         <select id="count"><option selected>1</option><option>2</option><option>3</option><option>4</option></select>
       </div>
-    </div>
-
-    <label for="seed">種子碼 Seed（留空為隨機）</label>
-    <div style="display:flex;gap:6px">
-      <input type="number" id="seed" placeholder="隨機" min="0" style="flex:1">
-      <button id="addCurrSeedFavBtn" style="padding:0 10px;font-size:12px;white-space:nowrap">收藏</button>
-      <button id="randomClearSeedBtn" style="padding:0 10px;font-size:12px;white-space:nowrap">清除</button>
+      <div>
+        <label for="seed">種子碼 Seed（留空隨機）</label>
+        <div style="display:flex;gap:4px">
+          <input type="number" id="seed" placeholder="隨機" min="0" style="flex:1">
+          <button id="addCurrSeedFavBtn" style="padding:0 8px;font-size:11px">收藏</button>
+          <button id="randomClearSeedBtn" style="padding:0 8px;font-size:11px">清除</button>
+        </div>
+      </div>
     </div>
 
     <details class="fav-drawer" id="favDrawer">
@@ -308,7 +341,7 @@
 </main>
 </div>
 
-<!-- ======================= 排版編輯器（支援電腦三欄 / 手機底部抽屜） ======================= -->
+<!-- ======================= 排版編輯器 ======================= -->
 <div id="tab-editor" class="hidden">
   <aside class="side" id="leftSideDrawer">
     <div class="drawer-close-bar">
@@ -322,7 +355,6 @@
       <button data-panel="layers">圖層/列印</button>
     </div>
 
-    <!-- 分頁 1：文字擷取与快速修改 -->
     <div class="spanel" data-panel="pro">
       <div class="box-group">
         <h4>圖片文字擷取與排版轉換</h4>
@@ -348,7 +380,6 @@
       </div>
     </div>
 
-    <!-- 分頁 2：卡牌元件、文字、外框與範本 -->
     <div class="spanel hidden" data-panel="card">
       <h3>新增文字框</h3>
       <button class="txtbtn" data-text="title" style="font-size:15px;font-weight:900">＋ 新增標題</button>
@@ -381,7 +412,6 @@
       <div class="tplgrid" id="tplGrid"></div>
     </div>
 
-    <!-- 分頁 3：圖片上傳、去背與局部塗抹消除 -->
     <div class="spanel hidden" data-panel="img">
       <h3>新增圖片</h3>
       <button id="edUpload" class="act-btn" style="width:100%;padding:8px;margin-bottom:6px">從裝置選擇圖片上傳</button>
@@ -400,7 +430,6 @@
       <div class="tip" id="aiThumbsEmpty">尚無生成圖片。</div>
     </div>
 
-    <!-- 分頁 4：圖層管理與 A4 拼版列印 -->
     <div class="spanel hidden" data-panel="layers">
       <div class="box-group">
         <h4>A4 拼版列印匯出（含十字裁切線）</h4>
@@ -418,7 +447,6 @@
     </div>
   </aside>
 
-  <!-- 中央畫布區 -->
   <div class="center">
     <div class="topbar">
       <button id="mobilePanToggleBtn" title="手機單指拖曳平移畫布模式">🖐️ 移畫布</button>
@@ -456,7 +484,6 @@
     </div>
   </div>
 
-  <!-- 右側屬性面板 -->
   <aside class="side right" id="props">
     <div class="drawer-close-bar">
       <span>屬性設定</span>
@@ -552,7 +579,6 @@
     </div>
   </aside>
 
-  <!-- 手機版專用底部導覽列 -->
   <nav id="mobileNav">
     <button data-mnav="pro"><span>🔍</span><span>文字擷取</span></button>
     <button data-mnav="card"><span>📐</span><span>版面元件</span></button>
@@ -563,7 +589,6 @@
   </nav>
 </div>
 
-<!-- 右鍵選單與視窗 -->
 <div id="ctxMenu">
   <button data-ctx="grabtext"><span>擷取圖片文字</span></button>
   <hr>
@@ -589,12 +614,11 @@
   </div>
 </div>
 
-<!-- Firebase 網址設定視窗 -->
 <div id="cloudModal">
   <div class="modal-box">
     <h3 style="margin:0;font-size:15px">雲端資料庫設定 (Firebase Realtime DB)</h3>
     <div class="tip">輸入你的 Firebase Realtime Database 網址，即可在手機與電腦之間直接同步排版專案與收藏的 Seed：</div>
-    <input type="text" id="fbUrlInput" value="https://pict-aiandedit-default-rtdb.firebaseio.com/">
+    <input type="text" id="fbUrlInput" value="https://money-d8327-default-rtdb.firebaseio.com">
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button id="fbModalClose" style="padding:7px 14px">關閉</button>
       <button id="fbModalSave" class="act-btn" style="padding:7px 14px">儲存設定</button>
@@ -606,11 +630,10 @@
 
 <script>
 /* =====================================================================
-   第 1 部分腳本：共用工具 + IndexedDB + 中文 OCR 引擎 + AI 生圖
+   第 1 部分腳本：GPT-4o 級五維視覺推演大腦 + 對話式改圖 + 零冷卻併發生圖
    ===================================================================== */
 const IMG_API = "https://image.pollinations.ai/prompt/";
-const COOLDOWN_MS = 8000;
-const LAST_KEY = "ai-img-last";
+const TEXT_API = "https://text.pollinations.ai/";
 const FAV_KEY = "ai-studio-fav-seeds-v1";
 const FB_URL_KEY = "ai-studio-fb-url";
 const $ = id => document.getElementById(id);
@@ -658,21 +681,231 @@ function showTab(name) {
   if (name === "editor" && typeof Editor !== "undefined") { Editor.init(); Editor.refreshAiThumbs(); requestAnimationFrame(() => Editor.fit()); }
 }
 
-async function translateText(text, targetLang = "en") {
-  if (!text || !text.trim()) return "";
-  const q = encodeURIComponent(text.trim());
-  const timeout = new Promise(r => setTimeout(() => r(null), 2500));
-  try {
-    const gProm = fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${q}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(j => j && j[0] ? j[0].map(x => x[0]).join("") : null)
-      .catch(() => null);
-    const res = await Promise.race([gProm, timeout]);
-    if (res && res.trim()) return res.trim();
-  } catch {}
-  return text;
+/* =====================================================================
+   🧠 GPT-4o 級「五維視覺推演大腦」(GPTDirectorEngine)
+   1. 徹底過濾任何 API 廣告字串與 Markdown 雜訊
+   2. 自動理解簡短中文的「時代背景、主體動作、周圍環境、光影與鏡頭焦段」
+   3. 支援「💬 連續對話微調圖片」
+   ===================================================================== */
+function sanitizeLLMText(raw) {
+  if (!raw) return "";
+  let t = String(raw)
+    .split(/\n\s*[-*_]{3,}/)[0]
+    .split(/Support Pollinations/i)[0]
+    .split(/🌸\s*\*\*Pollinations/i)[0]
+    .split(/Brought to you by/i)[0]
+    .replace(/```[a-z]*\n?/gi, "")
+    .replace(/```/g, "")
+    .replace(/^(Prompt|English Prompt|Translation|Output|Scene description)\s*[:：]\s*/i, "")
+    .replace(/^["'「『]+|["'」』]+$/g, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return t;
 }
-const translateToEnglish = text => translateText(text, "en");
+
+/* 快速字面直譯通道（Google GTX + MyMemory 雙線競速） */
+async function fastLiteralTranslate(text, targetLang = "en") {
+  if (!text || !text.trim()) return "";
+  const clean = text.trim();
+  if (!hasCJK(clean) && targetLang === "en") return clean;
+  const q = encodeURIComponent(clean);
+
+  const gtx = (async () => {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 5000);
+    const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${q}`, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!r.ok) throw new Error("gtx");
+    const j = await r.json();
+    const out = j[0].map(x => x[0]).join("").trim();
+    if (!out || (targetLang === "en" && hasCJK(out))) throw new Error("cjk");
+    return out;
+  })();
+
+  const mm = (async () => {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 5500);
+    const r = await fetch(`https://api.mymemory.translated.net/get?langpair=zh-TW|${targetLang}&q=${q}`, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!r.ok) throw new Error("mm");
+    const j = await r.json();
+    const out = (j?.responseData?.translatedText || "").trim();
+    if (!out || (targetLang === "en" && hasCJK(out))) throw new Error("cjk");
+    return out;
+  })();
+
+  try { return await Promise.any([gtx, mm]); } catch { return clean; }
+}
+
+/* 本地智慧場景擴充器（當遠端大模型忙碌時，依然能將簡短翻譯擴充為 GPT 級豐富場景） */
+function localSmartEnrich(rawZh, literalEn) {
+  let enriched = literalEn;
+  /* 針對常見簡短語意自動補足歷史考據與視覺物理細節 */
+  if (/羅馬|雅典|宣教|講道|保羅|彼得|使徒|衛城|神廟/.test(rawZh)) {
+    enriched = `${literalEn}, 1st-century Greco-Roman historical scene in ancient Athens, bearded missionary in woven linen tunic and mantle cloak gesturing passionately on weathered marble steps of the Acropolis Areopagus, surrounded by listening Greek citizens and philosophers in draped chitons, classical Parthenon temple columns in the distance, warm golden Mediterranean sunlight`;
+  } else if (/狗|犬|貓|獅|虎|鳥|動物/.test(rawZh) && /叫|吠|吼|跑|跳/.test(rawZh)) {
+    enriched = `${literalEn}, dynamic high-speed action wildlife photography, expressive animal subject in sharp focus, jaws open mid-bark with visible teeth and tongue, detailed fur texture and whiskers, natural outdoor depth of field, 85mm f/2.8 lens`;
+  } else {
+    enriched = `${literalEn}, rich environmental details, natural lighting, authentic textures, well-composed scene`;
+  }
+  return enriched;
+}
+
+/* GPT-4o 級深度推演：將幾字中文指令擴寫為 60~85 字的大師級英文視覺分鏡 */
+async function runGPTVisualDirector(rawZh, styleHint = "", shotHint = "") {
+  const cleanZh = (rawZh || "").trim();
+  if (!cleanZh) return "";
+
+  const literalEn = await fastLiteralTranslate(cleanZh, "en");
+  if (($("brainMode")?.value || "gpt") === "literal") {
+    return literalEn;
+  }
+
+  const sysInstruction =
+    `You are the visual prompt architect behind GPT-4o / DALL-E 3. ` +
+    `Your job is to transform a short user prompt into a rich, hyper-accurate, vivid 55-80 word English image generation prompt for Flux.1 Pro.\n` +
+    `STRICT RULES:\n` +
+    `1. 100% FAITHFUL TO THE SUBJECT: If the user says "一隻狗狂叫" (a dog barking), describe ONLY the dog barking in vivid detail (breed/fur, open jaws, fierce expression, posture, street/yard setting). NEVER add human girls.\n` +
+    `2. HISTORICAL & CONTEXTUAL INTELLIGENCE: If the user says "羅馬宣教,在雅典" (Roman mission in Athens), depict a 1st-century AD Greco-Roman biblical missionary (like Apostle Paul in linen tunic and cloak) preaching on the stone steps of the Acropolis/Areopagus in ancient Athens to Greek citizens in chitons, with the Parthenon in the background.\n` +
+    `3. FIVE VISUAL DIMENSIONS: Include (a) Main Subject & Exact Action, (b) Environment & Background Props, (c) Lighting & Atmosphere, (d) Camera Angle & Lens, (e) Realistic Surface Textures.\n` +
+    `4. Output ONLY the final English prompt paragraph. No markdown, no quotes, no explanations.`;
+
+  const userMsg = `User input (Chinese): "${cleanZh}"\nLiteral meaning: "${literalEn}"\nStyle context: ${styleHint || "realistic cinematic"}\nCamera framing: ${shotHint || "natural framing"}`;
+
+  /* 通道 1：OpenAI POST 介面 (GPT-4o-mini) */
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 7500);
+    const res = await fetch("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai",
+        messages: [
+          { role: "system", content: sysInstruction },
+          { role: "user", content: userMsg }
+        ],
+        temperature: 0.5,
+        seed: rand()
+      }),
+      signal: ctrl.signal
+    });
+    clearTimeout(tid);
+    if (res.ok) {
+      const data = await res.json();
+      const content = sanitizeLLMText(data?.choices?.[0]?.message?.content || "");
+      if (content && !hasCJK(content) && content.length > 15 && !/Free limit/i.test(content)) {
+        return content;
+      }
+    }
+  } catch {}
+
+  /* 通道 2：Pollinations 簡潔 GET 通道 */
+  try {
+    const ctrl2 = new AbortController();
+    const tid2 = setTimeout(() => ctrl2.abort(), 6500);
+    const shortQ = `Write a detailed, accurate 55-word English visual image prompt for: "${literalEn}" (Original Chinese: "${cleanZh}"). Stay 100% faithful to the subject and historical/real-world context. Output ONLY the English prompt:`;
+    const r2 = await fetch(`${TEXT_API}${encodeURIComponent(shortQ)}?model=openai&seed=${rand()}`, { signal: ctrl2.signal });
+    clearTimeout(tid2);
+    if (r2.ok) {
+      const out = sanitizeLLMText(await r2.text());
+      if (out && !hasCJK(out) && out.length > 15 && !/Free limit/i.test(out)) {
+        return out;
+      }
+    }
+  } catch {}
+
+  /* 通道 3：本機智慧場景擴充保底 */
+  return localSmartEnrich(cleanZh, literalEn);
+}
+
+/* 💬 像 ChatGPT 一樣透過對話修改現有分鏡劇本 */
+async function refineScriptWithChat(currentEnScript, baseZh, modificationZh) {
+  const modEn = await fastLiteralTranslate(modificationZh, "en");
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 7500);
+    const sys = `You are an AI image prompt editor like ChatGPT. Update the existing English image prompt by applying the user's modification request, while keeping the core subject and scene coherent. Output ONLY the updated 60-word English prompt, no explanations.`;
+    const res = await fetch("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai",
+        messages: [
+          { role: "system", content: sys },
+          { role: "user", content: `Original prompt: "${currentEnScript || baseZh}"\nModification request: "${modificationZh}" (${modEn})` }
+        ],
+        seed: rand()
+      }),
+      signal: ctrl.signal
+    });
+    clearTimeout(tid);
+    if (res.ok) {
+      const data = await res.json();
+      const out = sanitizeLLMText(data?.choices?.[0]?.message?.content || "");
+      if (out && !hasCJK(out) && out.length > 12) return out;
+    }
+  } catch {}
+  return `${currentEnScript}, ${modEn}`;
+}
+
+async function translateText(text, targetLang = "en") {
+  return await fastLiteralTranslate(text, targetLang);
+}
+const translateToEnglish = text => fastLiteralTranslate(text, "en");
+
+/* 綁定「先看推演劇本」與「對話改圖」按鈕 */
+let lastTrackedRawPrompt = "";
+if ($("prompt")) {
+  $("prompt").addEventListener("input", () => {
+    /* 當使用者重新改寫主描述時，自動清空舊的分鏡緩存，確保下次生成重新推演 */
+    if ($("prompt").value.trim() !== lastTrackedRawPrompt) {
+      $("enPromptPreview").value = "";
+    }
+  });
+}
+
+if ($("previewScriptBtn")) {
+  $("previewScriptBtn").onclick = async () => {
+    const raw = $("prompt").value.trim();
+    if (!raw) return alert("請先在上方輸入畫面描述");
+    const btn = $("previewScriptBtn");
+    btn.disabled = true; btn.textContent = "推演中…";
+    try {
+      setStatus("🧠 GPT 視覺大腦正在推演場景細節…");
+      const script = await runGPTVisualDirector(raw, $("style").value, $("shotTypeSelect").value);
+      $("enPromptPreview").value = script;
+      lastTrackedRawPrompt = raw;
+      setStatus("✅ 分鏡劇本推演完成！你可以直接點「開始生成」或手動微調劇本。");
+    } finally {
+      btn.disabled = false; btn.textContent = "先看推演劇本";
+    }
+  };
+}
+
+if ($("chatRefineBtn")) {
+  $("chatRefineBtn").onclick = async () => {
+    const mod = $("chatRefineInput").value.trim();
+    if (!mod) return alert("請輸入你想修改的細節（例如：改成夜晚、鏡頭拉遠一點）");
+    const baseRaw = $("prompt").value.trim();
+    let currScript = $("enPromptPreview").value.trim();
+    const btn = $("chatRefineBtn");
+    btn.disabled = true; btn.textContent = "修改中…";
+    try {
+      setStatus(`💬 正在套用對話修改：「${mod}」…`);
+      if (!currScript) currScript = await runGPTVisualDirector(baseRaw || mod, $("style").value, $("shotTypeSelect").value);
+      const updated = await refineScriptWithChat(currScript, baseRaw, mod);
+      $("enPromptPreview").value = updated;
+      $("prompt").value = baseRaw ? `${baseRaw}（${mod}）` : mod;
+      lastTrackedRawPrompt = $("prompt").value.trim();
+      $("chatRefineInput").value = "";
+      $("generate").click();
+    } finally {
+      btn.disabled = false; btn.textContent = "對話改圖";
+    }
+  };
+}
 
 /* =====================================================================
    中文 OCR 辨識與筆畫無痕抹除引擎
@@ -918,7 +1151,7 @@ const OCRLayoutEngine = (() => {
 })();
 
 /* =====================================================================
-   Seed 收藏清單 + 參考圖分析 + AI 生圖排隊引擎
+   Seed 收藏清單 + 參考圖分析 + 零時間限制精準生圖引擎
    ===================================================================== */
 function loadFavSeeds() {
   try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { return []; }
@@ -1046,48 +1279,40 @@ async function removeCornerWatermark(blob) {
   } catch { return blob; }
 }
 
-["使徒保羅站在雅典衛城石階向眾人宣教，遠方帕德嫩神廟", "櫻花樹下的柴犬，午後陽光", "台北101夜景，霓虹燈倒影", "山中日式溫泉旅館，雪景"].forEach(t => {
-  const b = document.createElement("button"); b.className = "chip"; b.textContent = t; b.onclick = () => { $("prompt").value = t; }; $("examples")?.appendChild(b);
+["羅馬宣教，在雅典", "一隻狗狂叫", "櫻花樹下彈吉他的少年，日系光影", "台北101雨夜霓虹倒影"].forEach(t => {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = t;
+  b.onclick = () => { $("prompt").value = t; $("enPromptPreview").value = ""; };
+  $("examples")?.appendChild(b);
 });
 
 async function buildPrompt(raw) {
   const style = $("style").value;
-  let cleanRaw = raw
+  const shotMode = $("shotTypeSelect")?.value || "auto";
+  const shotPrompt = shotMode === "auto" ? "" : shotMode;
+
+  const cleanRaw = raw
     .replace(/排版(跟|與|和)?(它|他|原圖|圖片)?(一模)?一樣/g, "")
     .replace(/文字(跟|與|和)?(我給的圖|原圖|它|他)?(一模)?一樣/g, "")
     .trim();
 
-  const hasSceneOrAction = /在|背景|風景|場景|街|路|城市|店|房|室|山|海|河|森林|公園|學校|舞台|建築|雅典|衛城|神廟|羅馬|聖經|故事|站|走|跑|跳|坐|宣教|講道|全身|遠景|全景/.test(cleanRaw);
-  const asksDetailedFace = /人臉|臉部|五官|表情|眼神|刻劃|仔細|詳細/.test(cleanRaw);
-
-  if (hasSceneOrAction && asksDetailedFace) {
-    cleanRaw = cleanRaw
-      .replace(/人臉的?刻劃幫我做詳細一點[，,、]?/g, "")
-      .replace(/人臉|臉部/g, "人物全身衣著與神態表情")
-      .replace(/做仔細一點/g, "背景建築環境與人物刻劃細膩豐富");
+  /* 若使用者已經在分鏡框手動改過或剛推演過同一句，直接使用；否則啟動 GPT 視覺推演大腦 */
+  let coreScript = ($("enPromptPreview")?.value || "").trim();
+  if (!coreScript || hasCJK(coreScript) || lastTrackedRawPrompt !== raw.trim()) {
+    setStatus("🧠 GPT 視覺大腦正在推演場景、光影與細節…");
+    coreScript = await runGPTVisualDirector(cleanRaw || raw, style, shotPrompt);
+    if ($("enPromptPreview")) $("enPromptPreview").value = coreScript;
+    lastTrackedRawPrompt = raw.trim();
   }
 
-  let p = cleanRaw || raw;
-  if (hasCJK(p)) {
-    setStatus("正在準備提示詞…");
-    p = (await translateToEnglish(p)) || p;
-  }
-  const baseEn = style ? `${p}, ${style}` : p;
-
-  const shotMode = $("shotTypeSelect")?.value || "auto";
-  const shotPrompt = shotMode === "auto"
-    ? (hasSceneOrAction ? "wide environmental medium-long shot showing full body subject in action and complete background architecture, sharp facial expression, NOT a close-up face portrait" : "")
-    : shotMode;
-
-  const negProtection = "well-balanced composition, no cropped head, no extreme close-up face, no deformed hands, no gibberish text, no watermark, sharp focus";
-  return [baseEn, shotPrompt, negProtection].filter(Boolean).join(", ");
+  return [coreScript, shotPrompt, style].filter(Boolean).join(", ");
 }
 
 function imageUrl(e, overrideModel = null) {
   const [w, h] = e.size.split("x");
   const q = new URLSearchParams({
     width: w, height: h, seed: e.seed,
-    model: overrideModel || "flux",
+    model: overrideModel || e.model || "flux",
+    enhance: "false", /* 關鍵：關閉 Pollinations 伺服器的盲盒改寫，100% 執行我們的 GPT 級分鏡劇本 */
     nologo: "true", private: "true", safe: "false"
   });
   return IMG_API + encodeURIComponent(e.prompt) + "?" + q.toString();
@@ -1101,7 +1326,7 @@ function createCard(entry, prepend = true) {
     <div class="meta"></div>
     <div class="actions">
       <button data-a="dl">下載</button><button data-a="redo">重畫</button><button data-a="del">刪除</button>
-      <button data-a="seed">用此Seed</button><button data-a="fav">收藏Seed</button><button data-a="copy">複製描述</button>
+      <button data-a="seed">用此Seed</button><button data-a="fav">收藏Seed</button><button data-a="copy">載入分鏡</button>
       <button data-a="layout" class="span3 act-btn">轉入排版編輯器 →</button>
     </div>`;
   const [w, h] = entry.size.split("x"), wrap = item.querySelector(".imgwrap"); wrap.style.aspectRatio = `${w}/${h}`;
@@ -1127,11 +1352,21 @@ function createCard(entry, prepend = true) {
     if (!entry.blob) return window.open(img.src || entry.url, "_blank");
     const a = document.createElement("a"); a.href = URL.createObjectURL(entry.blob); a.download = `ai-${entry.seed}.jpg`; a.click();
   };
-  A("redo").onclick = () => { entry.seed = rand(); updateMeta(); enqueue(entry); };
+  A("redo").onclick = () => { entry.seed = rand(); updateMeta(); generateSingleCardNow(entry); };
   A("del").onclick = () => { entry.cancelled = true; item.remove(); imgDel(entry.id); refreshEmpty(); };
-  A("seed").onclick = () => { $("seed").value = entry.seed; $("prompt").value = entry.original; setStatus(`已填入 Seed: ${entry.seed}`); };
+  A("seed").onclick = () => {
+    $("seed").value = entry.seed;
+    $("prompt").value = entry.original;
+    $("enPromptPreview").value = entry.prompt;
+    lastTrackedRawPrompt = entry.original;
+    setStatus(`已載入此圖 Seed (${entry.seed}) 與分鏡，可直接在「💬 接著改圖」微調`);
+  };
   A("fav").onclick = () => addSeedToFav(entry.seed, (entry.original || "").slice(0, 14) || `構圖 #${entry.seed}`, "常用", entry.styleValue || "");
-  A("copy").onclick = () => { navigator.clipboard.writeText(entry.prompt); setStatus("已複製描述"); };
+  A("copy").onclick = () => {
+    $("enPromptPreview").value = entry.prompt;
+    navigator.clipboard?.writeText(entry.prompt);
+    setStatus("已載入並複製此圖英文分鏡劇本");
+  };
   A("layout").onclick = async () => {
     if (!entry.blob && !entry.loadedSrc) return alert("圖片尚未生成完成");
     showTab("editor");
@@ -1148,59 +1383,49 @@ function createCard(entry, prepend = true) {
 }
 
 const FALLBACK_MODELS = ["flux", "flux-realism", "turbo"];
-const queue = []; let running = false;
-function enqueue(entry) { entry.cancelled = false; entry.card.loading(); if (!queue.includes(entry)) queue.push(entry); runQueue(); }
 
-async function runQueue() {
-  if (running) return; running = true;
-  while (queue.length) {
-    const entry = queue[0]; let done = false;
-    for (let attempt = 0; attempt < FALLBACK_MODELS.length && !done && !entry.cancelled; attempt++) {
-      const currModel = FALLBACK_MODELS[attempt];
-      const until = (+localStorage.getItem(LAST_KEY) || 0) + (attempt === 0 ? COOLDOWN_MS : 4000);
-      while (Date.now() < until && !entry.cancelled) {
-        entry.card.wait(`排隊中 ${Math.ceil((until - Date.now()) / 1000)} 秒…`);
-        await sleep(400);
+async function generateSingleCardNow(entry) {
+  entry.cancelled = false;
+  entry.card.loading();
+  let done = false;
+  const preferredModel = entry.model || $("aiModel")?.value || "flux";
+  const modelsOrder = [preferredModel, ...FALLBACK_MODELS.filter(m => m !== preferredModel)];
+
+  for (let attempt = 0; attempt < modelsOrder.length && !done && !entry.cancelled; attempt++) {
+    const currModel = modelsOrder[attempt];
+    entry.card.wait(attempt === 0 ? `繪圖中 (${currModel})…` : `切換線路 (${currModel})…`);
+    entry.url = imageUrl(entry, currModel);
+
+    try {
+      const timeoutProm = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 30000));
+      const res = await Promise.race([fetch(entry.url), timeoutProm]);
+      if (!res || !res.ok) throw new Error("HTTP error");
+      let blob = await res.blob();
+      if (blob.size < 1500) throw new Error("Empty");
+
+      blob = await removeCornerWatermark(blob);
+      entry.rawBgBlob = blob;
+
+      if (entry.ocrLines?.length) {
+        entry.card.wait("正在疊加文字…");
+        blob = await OCRLayoutEngine.compositeLayoutOntoImage(blob, entry.ocrLines, entry.customOcrText);
       }
-      if (entry.cancelled) break;
-      entry.card.wait(attempt === 0 ? "繪圖中…" : `切換線路重試 (${currModel})…`);
-      setStatus("繪圖中…");
-      localStorage.setItem(LAST_KEY, Date.now());
-      entry.url = imageUrl(entry, currModel);
-
-      try {
-        const timeoutProm = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 26000));
-        const res = await Promise.race([fetch(entry.url), timeoutProm]);
-        if (!res || !res.ok) throw new Error("HTTP error");
-        let blob = await res.blob();
-        if (blob.size < 1500) throw new Error("Empty");
-
-        blob = await removeCornerWatermark(blob);
-        entry.rawBgBlob = blob;
-
-        if (entry.ocrLines?.length) {
-          entry.card.wait("正在疊加文字…");
-          blob = await OCRLayoutEngine.compositeLayoutOntoImage(blob, entry.ocrLines, entry.customOcrText);
-        }
-        entry.blob = blob;
-        const { card, cancelled, ...plain } = entry;
-        await imgPut(plain);
-        await card.show(URL.createObjectURL(blob));
+      entry.blob = blob;
+      const { card, cancelled, ...plain } = entry;
+      await imgPut(plain);
+      await card.show(URL.createObjectURL(blob));
+      done = true;
+    } catch {
+      if (await entry.card.show(entry.url)) {
         done = true;
-      } catch {
-        if (await entry.card.show(entry.url)) {
-          done = true;
-          const { card, cancelled, ...plain } = entry;
-          await imgPut(plain).catch(() => {});
-        } else {
-          await sleep(1500);
-        }
+        const { card, cancelled, ...plain } = entry;
+        await imgPut(plain).catch(() => {});
+      } else {
+        await sleep(800);
       }
     }
-    if (!done && !entry.cancelled) entry.card.fail("連線逾時，請點擊「重畫」");
-    queue.shift();
   }
-  running = false; setStatus("完成");
+  if (!done && !entry.cancelled) entry.card.fail("連線逾時，請點擊「重畫」");
 }
 
 $("generate").onclick = async () => {
@@ -1210,19 +1435,25 @@ $("generate").onclick = async () => {
   try {
     const wantsSameLayout = /排版|一樣|同款|文字/.test(raw) || $("refCloneLayoutChk")?.checked;
     const prompt = await buildPrompt(raw);
+    setStatus(`🎬 分鏡推演完成，正在繪圖：${prompt}`);
     const count = +$("count").value;
     const baseSeed = $("seed").value === "" ? rand() : +$("seed").value;
     const styleVal = $("style")?.value || "";
+    const modelVal = $("aiModel")?.value || "flux";
 
+    const tasks = [];
     for (let i = 0; i < count; i++) {
       const entry = {
         id: Date.now() + "-" + i, original: raw, prompt, size: $("size").value,
-        seed: baseSeed + i, styleValue: styleVal, time: Date.now(),
+        seed: baseSeed + i, model: modelVal, styleValue: styleVal, time: Date.now(),
         ocrLines: (Ref.blob && wantsSameLayout && Ref.ocrLines?.length) ? JSON.parse(JSON.stringify(Ref.ocrLines)) : null,
         customOcrText: $("refOcrText")?.value || ""
       };
-      createCard(entry); enqueue(entry);
+      createCard(entry);
+      tasks.push(generateSingleCardNow(entry));
     }
+    await Promise.all(tasks);
+    setStatus(`✅ 完成！想調整畫面可直接在上方「💬 接著改圖」輸入修改指令。`);
   } catch (e) {
     setStatus("錯誤：" + e.message);
   } finally {
@@ -1231,9 +1462,9 @@ $("generate").onclick = async () => {
 };
 
 $("prompt").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("generate").click(); });
+$("chatRefineInput").addEventListener("keydown", e => { if (e.key === "Enter") $("chatRefineBtn").click(); });
 $("clear").onclick = async () => {
   if (!confirm("確定清除所有歷史圖片？")) return;
-  queue.forEach(e => e.cancelled = true);
   await imgClear(); $("gallery").innerHTML = ""; refreshEmpty();
 };
 $("lightbox").onclick = () => { $("lightbox").style.display = "none"; };
