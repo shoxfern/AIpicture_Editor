@@ -1,11 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI 圖片海報與動畫製作系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@400;700;900&family=LXGW+WenKai+TC:wght@400;700&family=Huninn&family=Montserrat:wght@400;800&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root {
+    --bg:#0f1117; --card:#1a1d27; --panel:#141722; --line:#2c3040;
+    --text:#e8eaf0; --muted:#9aa0b4; --accent:#5865f2; --accent2:#00a8fc;
+    --btn:#242838; --btnh:#33384d; --ok:#10b981; --warn:#f59e0b; --danger:#7f1d1d;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; user-select:none; background:var(--bg); color:var(--text); font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; overflow:hidden; }
+  header { display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); height:50px; background:var(--card); z-index:30; }
+  header h1 { margin:0; font-size:15px; color:var(--text); white-space:nowrap; }
+  .tabs { display:flex; gap:4px; flex-shrink:0; }
+  .tab { background:transparent; color:var(--muted); padding:6px 14px; font-size:13px; border-radius:6px; white-space:nowrap; border:none; cursor:pointer; font-family:inherit; }
+  .tab.active { background:var(--accent); color:#fff; font-weight:bold; }
+  .cloud-bar { margin-left:auto; display:flex; align-items:center; gap:5px; flex-shrink:0; }
+  .cloud-bar input { width:86px; padding:5px 7px; font-size:12px; background:#11131b; color:var(--text); border:1px solid var(--line); border-radius:6px; }
+  .cloud-bar button { padding:5px 9px; font-size:12px; white-space:nowrap; }
+  button { cursor:pointer; border:none; border-radius:6px; font-family:inherit; color:var(--text); background:var(--btn); transition:background .15s; }
+  button:hover { background:var(--btnh); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
+  textarea, select, input[type=number], input[type=text], input[type=password] {
+    width:100%; background:#11131b; color:var(--text); border:1px solid var(--line);
+    border-radius:6px; padding:7px 9px; font-size:13px; font-family:inherit; user-select:text;
+  }
+  .primary { background:var(--accent); color:#fff; font-weight:bold; }
+  .primary:hover { background:#4752c4; }
+  .act-btn { background:#2b3252; color:#fff; font-weight:bold; }
+  .act-btn:hover { background:#3a4470; }
+  .ok-btn { background:#065f46; color:#fff; font-weight:bold; }
+  .ok-btn:hover { background:#047857; }
+  .hidden { display:none !important; }
+  .tip { font-size:11px; color:var(--muted); line-height:1.45; }
+  .check { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text); cursor:pointer; margin:4px 0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+
+  /* ---------- 雙分頁共同三欄佈局 ---------- */
+  .workspace { height:calc(100vh - 50px); display:grid; grid-template-columns:355px 1fr 270px; position:relative; }
+  .side { background:var(--card); border-right:1px solid var(--line); display:flex; flex-direction:column; height:100%; overflow:hidden; }
+  .side.right { border-right:none; border-left:1px solid var(--line); overflow-y:auto; padding:12px; display:block; }
+  .side-scroll { flex:1; overflow-y:auto; padding:12px; }
+  .side h3 { font-size:12px; margin:12px 0 6px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; }
+  .side h3:first-child { margin-top:0; }
+  .side button { padding:7px 6px; font-size:12px; }
+  .side button.on { background:var(--accent); color:#fff; }
+  .stabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:8px 10px; background:var(--card); border-bottom:1px solid var(--line); flex:none; }
+  .stabs button { padding:7px 4px !important; font-size:12px !important; }
+  .stabs button.on { background:var(--accent); color:#fff; font-weight:bold; }
+  .box { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:8px; }
+  .box h4 { margin:0 0 6px; font-size:12px; color:var(--text); display:flex; justify-content:space-between; align-items:center; }
+
+  /* ---------- AI 連續記憶對話面板 ---------- */
+  .chat-panel { display:flex; flex-direction:column; height:100%; overflow:hidden; }
+  .mem-bar { padding:6px 10px; background:#111522; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:6px; flex:none; }
+  .mem-tags { flex:1; display:flex; flex-wrap:wrap; gap:4px; max-height:46px; overflow-y:auto; }
+  .mtag { font-size:10px; padding:2px 6px; border-radius:4px; background:#1e293b; color:#7dd3fc; border:1px solid #1e40af; white-space:nowrap; }
+  .mtag.empty { background:transparent; color:var(--muted); border-color:transparent; }
+  .chat-log { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .msg { padding:8px 10px; border-radius:8px; font-size:12px; line-height:1.5; max-width:95%; word-break:break-word; user-select:text; white-space:pre-line; }
+  .msg.user { align-self:flex-end; background:#2b3a67; color:#fff; border-bottom-right-radius:2px; }
+  .msg.ai { align-self:flex-start; background:#141824; border:1px solid var(--line); color:var(--text); border-bottom-left-radius:2px; }
+  .msg .m-meta { font-size:10px; color:var(--accent2); margin-top:4px; }
+  .chat-chips { display:flex; flex-wrap:wrap; gap:4px; padding:6px 10px; border-top:1px solid var(--line); background:#141722; }
+  .chip { padding:3px 8px !important; font-size:11px !important; border-radius:99px; background:#1f2436; color:var(--muted); }
+  .chip:hover { color:#fff; background:var(--btnh); }
+  .chat-compose { padding:8px 10px; border-top:1px solid var(--line); background:var(--card); display:flex; flex-direction:column; gap:6px; flex:none; }
+  .chat-toolbar { display:flex; align-items:center; gap:5px; }
+  .chat-toolbar button { padding:4px 8px; font-size:11px; }
+  .chat-compose-row { display:flex; gap:5px; align-items:flex-end; }
+  .chat-compose textarea { min-height:48px; max-height:120px; resize:none; padding:7px 8px; font-size:12px; }
+  .ref-strip { display:flex; align-items:center; gap:6px; background:#11131b; padding:4px 6px; border-radius:6px; border:1px solid var(--line); font-size:11px; }
+  .ref-strip img { width:32px; height:32px; object-fit:cover; border-radius:4px; }
+
+  /* ---------- 中央畫布區 ---------- */
+  .center { display:flex; flex-direction:column; min-width:0; height:100%; overflow:hidden; }
+  .topbar { display:flex; flex-wrap:nowrap; gap:5px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); background:var(--card); overflow-x:auto; flex:none; }
+  .topbar select, .topbar input { width:auto; padding:5px 6px; font-size:12px; flex:none; }
+  .topbar input[type=number] { width:58px; }
+  .topbar button { padding:5px 8px; font-size:12px; flex:none; white-space:nowrap; }
+  .topbar .sp { flex:1; }
+  .play-btn { background:var(--ok) !important; color:#fff !important; font-weight:bold; }
+  .play-btn.playing { background:var(--warn) !important; color:#111 !important; }
+  .stage { flex:1; overflow:auto; display:flex; align-items:center; justify-content:center; background:#090a0f; padding:16px; position:relative; }
+  .stage.panning { cursor:grab !important; }
+  .stage canvas { box-shadow:0 4px 24px #000a; }
+  .stage .canvas-container { box-shadow:0 4px 24px #000a; }
+
+  /* ---------- 頁面列與 10 分鐘時間軸 ---------- */
+  .timeline-bar { display:flex; align-items:center; gap:8px; padding:6px 12px; background:#131622; border-top:1px solid var(--line); font-size:12px; flex:none; }
+  .timeline-bar input[type=range] { flex:1; accent-color:var(--accent2); cursor:pointer; }
+  .tc-text { font-family:monospace; font-size:12px; color:#38bdf8; min-width:96px; text-align:center; }
+  .pagebar { display:flex; gap:6px; align-items:center; padding:6px 10px; border-top:1px solid var(--line); background:var(--card); overflow-x:auto; flex:none; }
+  .pagebar button { padding:5px 8px; font-size:12px; flex:none; }
+  .pagelist { display:flex; gap:6px; }
+  .pg { flex:none; height:42px; min-width:34px; position:relative; border:2px solid var(--line); border-radius:4px; cursor:pointer; background:#11131b; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .pg.on { border-color:var(--accent2); }
+  .pg img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pg span { position:absolute; left:2px; bottom:1px; font-size:9px; background:#000b; color:#fff; padding:0 3px; border-radius:3px; }
+
+  /* ---------- 屬性與圖層 ---------- */
+  .prop-row { display:flex; gap:6px; align-items:center; margin-bottom:6px; font-size:12px; color:var(--muted); }
+  .prop-row > span { width:62px; flex:none; }
+  .prop-row input[type=color] { width:32px; height:26px; border:none; background:none; padding:0; cursor:pointer; }
+  .prop-row input[type=range] { flex:1; }
+  .prop-row select, .prop-row input[type=number], .prop-row input[type=text] { flex:1; padding:5px; }
+  .txtbtn { text-align:left; padding:8px 10px !important; width:100%; margin-bottom:5px; }
+  .layer { display:flex; align-items:center; gap:2px; padding:5px 6px; border-radius:6px; background:var(--btn); margin-bottom:4px; cursor:pointer; font-size:12px; }
+  .layer.on { outline:2px solid var(--accent); }
+  .layer.hid .lname { opacity:.45; }
+  .layer .lname { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .layer button { padding:2px 4px !important; background:transparent; }
+  .scene-item { display:flex; align-items:center; gap:6px; padding:6px; border-radius:6px; background:var(--btn); margin-bottom:5px; cursor:pointer; font-size:12px; border:1px solid transparent; }
+  .scene-item.on { border-color:var(--accent2); background:#232a42; }
+  .scene-item img { width:44px; height:32px; object-fit:cover; border-radius:4px; background:#090a0f; flex:none; }
+  .scene-item .sinfo { flex:1; min-width:0; }
+  .scene-item .stitle { font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .scene-item .ssub { font-size:10px; color:var(--muted); }
+  .tplgrid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .tpl { cursor:pointer; border-radius:6px; overflow:hidden; background:#0b0d13; border:1px solid var(--line); }
+  .tpl img { width:100%; aspect-ratio:1/1; object-fit:contain; display:block; background:#222533; }
+  .tpl div { font-size:11px; padding:4px 6px; color:var(--muted); }
+  .palette-row { display:flex; gap:5px; margin-top:4px; }
+  .swatch { width:24px; height:24px; border-radius:4px; border:1px solid #fff4; cursor:pointer; padding:0 !important; }
+
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:100; }
+  .modal-box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; width:470px; max-width:92vw; max-height:90vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+  .modal-box h3 { margin:0; font-size:15px; }
+  .status-pill { font-size:11px; padding:2px 8px; border-radius:99px; background:#1e293b; color:#38bdf8; }
+
+  .mobile-nav { display:none; }
+  .drawer-bar { display:none; }
+
+  @media (max-width: 860px) {
+    header { padding:0 8px; gap:6px; height:46px; overflow-x:auto; flex-wrap:nowrap; }
+    header h1 { display:none; }
+    .tab { padding:5px 10px; font-size:12px; }
+    .cloud-bar input { width:64px; font-size:11px; padding:4px 5px; }
+    .cloud-bar button { padding:4px 7px; font-size:11px; }
+
+    .workspace { display:flex; flex-direction:column; height:calc(100vh - 46px); }
+    .center { flex:1; height:calc(100% - 50px); }
+    .stage { padding:8px; }
+    .side {
+      position:fixed; left:0; right:0; bottom:50px; height:66vh;
+      border:none; border-top:2px solid var(--accent); border-radius:14px 14px 0 0;
+      z-index:45; box-shadow:0 -8px 30px #000c;
+      transform:translateY(115%); transition:transform .2s ease-out;
+    }
+    .side.mobile-open { transform:translateY(0); }
+    .side .stabs { display:none; }
+    .drawer-bar {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:8px 12px; border-bottom:1px solid var(--line);
+      font-size:13px; font-weight:bold; color:var(--accent2); flex:none;
+    }
+    .side.right .drawer-bar { margin:-12px -12px 10px; }
+    .mobile-nav {
+      display:grid; grid-template-columns:repeat(5,1fr); height:50px;
+      background:var(--card); border-top:1px solid var(--line); z-index:50; flex:none;
+    }
+    .mobile-nav button {
+      border-radius:0; background:transparent; font-size:11px; padding:2px 0;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--muted);
+    }
+    .mobile-nav button.on { color:#fff; background:var(--btn); border-top:2px solid var(--accent2); font-weight:bold; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI 圖片海報與動畫系統</h1>
+  <div class="tabs">
+    <button class="tab active" data-tab="poster">🖼️ 圖片與海報</button>
+    <button class="tab" data-tab="anim">🎬 動畫製作</button>
+  </div>
+  <div class="cloud-bar">
+    <input type="text" id="cloudProjId" placeholder="專案代號" value="project01" title="手機與電腦輸入相同代號即可同步">
+    <button id="cloudSaveBtn" class="act-btn">☁️ 存雲端</button>
+    <button id="cloudLoadBtn">📥 讀雲端</button>
+    <button id="settingsBtn" title="設定 Cloudflare Worker、API 金鑰與 Firebase">⚙️ 設定</button>
+  </div>
+</header>
+
+<!-- ======================= 分頁 1：🖼️ 圖片與海報 ======================= -->
+<div id="tab-poster" class="workspace">
+  <aside class="side" id="pLeftDrawer">
+    <div class="drawer-bar">
+      <span id="pLeftTitle">AI 設計對話</span>
+      <button class="close-drawer-btn" style="padding:3px 8px;font-size:12px">✕ 收起</button>
+    </div>
+    <div class="stabs" id="pSubTabs">
+      <button data-ppanel="chat" class="on">💬 AI 對話</button>
+      <button data-ppanel="tools">📐 構圖/拆層/SVG</button>
+      <button data-ppanel="layers">📑 圖層/列印</button>
+    </div>
+
+    <!-- 圖片左欄 1：單一連續記憶 AI 設計對話（無風格下拉選單，直接在文字輸入風格） -->
+    <div class="chat-panel ppanel" data-ppanel="chat">
+      <div class="mem-bar">
+        <div class="mem-tags" id="pMemoryTags"><span class="mtag empty">🧠 尚無設計記憶，開始對話後會自動記住風格與所有條件</span></div>
+        <button id="pNewChatBtn" style="padding:3px 7px;font-size:11px;flex:none" title="清除記憶開始全新作品">🆕 新對話</button>
+      </div>
+      <div class="chat-log" id="pChatLog">
+        <div class="msg ai">你好！請直接用文字告訴我主題、風格（例如：水彩手繪風、寫實攝影、吉卜力風、復古海報風）以及需要的文字、時間或地點。
+接下來的每一句對話我都會記住你前面說過的所有條件，直接在同一個作品上持續修改；想重做全新作品再按右上角「🆕 新對話」。</div>
+      </div>
+      <div class="chat-chips" id="pQuickChips"></div>
+      <div class="chat-compose">
+        <div class="chat-toolbar">
+          <button id="pChatRefBtn">📎 附參考圖</button>
+          <input type="file" id="pChatRefFile" accept="image/*" hidden>
+          <span class="tip" style="margin-left:auto">風格請直接打在文字中</span>
+        </div>
+        <div id="pChatRefPreview" class="ref-strip hidden">
+          <img id="pChatRefImg" alt="">
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">已附加參考圖</span>
+          <button id="pChatRefClear" style="padding:2px 6px;font-size:11px">移除</button>
+        </div>
+        <div class="chat-compose-row">
+          <textarea id="pChatInput" placeholder="直接輸入需求與風格（例：做一張週末市集海報，溫暖手繪水彩風，時間12/20 14:00，地點台中市民廣場）"></textarea>
+          <button id="pChatSendBtn" class="primary" style="padding:12px 14px;flex:none">送出</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 圖片左欄 2：色塊構圖引導 + 一鍵拆三層 + 原生 SVG + 元件 -->
+    <div class="side-scroll ppanel hidden" data-ppanel="tools">
+      <div class="box" style="border-color:#0284c7">
+        <h4>🟦 色塊構圖引導（指定物件擺放位置）</h4>
+        <div class="tip" style="margin-bottom:6px">放上色塊拖曳位置（雙擊色塊文字可改物件名稱），再按下方按鈕照色塊構圖生成：</div>
+        <div class="grid2" style="margin-bottom:6px">
+          <button data-krea="title" style="border-left:4px solid #f59e0b">＋ 標題留白區</button>
+          <button data-krea="subject" style="border-left:4px solid #38bdf8">＋ 主角位置區</button>
+          <button data-krea="object" style="border-left:4px solid #10b981">＋ 必現物件區</button>
+          <button data-krea="bg" style="border-left:4px solid #a855f7">＋ 背景元素區</button>
+        </div>
+        <div class="grid2">
+          <button id="pKreaGenBtn" class="primary" style="padding:8px">照色塊構圖生圖</button>
+          <button id="pKreaToggleBtn">隱藏/顯示色塊</button>
+        </div>
+        <div id="pKreaStatus" class="tip" style="margin-top:5px;color:var(--accent2)"></div>
+      </div>
+
+      <div class="box" style="border-color:#10b981">
+        <h4>📑 一鍵拆三層（背景 ＋ 去背主角 ＋ 文字）</h4>
+        <div class="grid2" style="margin-bottom:6px">
+          <button id="pSplit3UploadBtn" class="ok-btn">上傳圖片拆三層</button>
+          <button id="pSplit3SelBtn" class="act-btn">拆解目前選取圖</button>
+        </div>
+        <input type="file" id="pSplit3File" accept="image/*" hidden>
+        <div class="grid2">
+          <button id="pOcrUploadBtn">僅擷取圖片文字</button>
+          <button id="pSendToAnimBtn">送到動畫綁骨骼 →</button>
+        </div>
+        <input type="file" id="pOcrFile" accept="image/*" hidden>
+        <div id="pOcrStatus" class="tip" style="margin-top:5px;color:var(--accent2)"></div>
+      </div>
+
+      <div class="box">
+        <h4>✒️ 原生 SVG 向量裝飾（無損縮放、可一鍵換色）</h4>
+        <div class="grid3" style="margin-bottom:6px">
+          <button data-svgpreset="ribbon">標題捲軸</button>
+          <button data-svgpreset="badge">圓形徽章</button>
+          <button data-svgpreset="divider">古典分隔線</button>
+          <button data-svgpreset="corners">四角雕花框</button>
+          <button data-svgpreset="tent">市集帳篷</button>
+          <button data-svgpreset="olive">橄欖枝環</button>
+          <button data-svgpreset="starburst">促銷星徽</button>
+          <button data-svgpreset="compass">古典羅盤</button>
+          <button data-svgpreset="bubble">對話框</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h4>本頁文字快速修改</h4>
+        <div id="pQuickTextList" style="display:flex;flex-direction:column;gap:5px;max-height:150px;overflow-y:auto"></div>
+      </div>
+
+      <h3>新增文字、圖片與形狀</h3>
+      <button class="txtbtn" data-paddtext="title" style="font-size:15px;font-weight:900">＋ 新增主標題</button>
+      <button class="txtbtn" data-paddtext="subtitle" style="font-size:13px;font-weight:700">＋ 新增副標題</button>
+      <button class="txtbtn" data-paddtext="body" style="font-size:12px">＋ 新增內文 / 資訊欄</button>
+      <div class="grid2" style="margin-bottom:6px">
+        <button id="pUploadImgBtn" class="act-btn">上傳圖片</button>
+        <button id="pRemoveBgBtn">圖片去背</button>
+      </div>
+      <input type="file" id="pUploadImgFile" accept="image/*" multiple hidden>
+      <div class="grid4" style="margin-bottom:8px">
+        <button data-paddshape="rect">矩形</button><button data-paddshape="round">圓角</button>
+        <button data-paddshape="circle">圓形</button><button data-paddshape="line">直線</button>
+      </div>
+      <div class="grid2" style="margin-bottom:8px">
+        <button data-pframe="border">雙線外框</button>
+        <button data-pframe="parchment">羊皮紙紋開關</button>
+      </div>
+
+      <h3>版面範本</h3>
+      <div class="tplgrid" id="pTplGrid"></div>
+    </div>
+
+    <!-- 圖片左欄 3：圖層與 A4 列印 -->
+    <div class="side-scroll ppanel hidden" data-ppanel="layers">
+      <div class="box">
+        <h4>A4 卡牌拼版列印 PDF（含裁切線）</h4>
+        <select id="pPrintMode" style="margin-bottom:6px">
+          <option value="3x3">A4 九宮格（63×88mm 卡牌）</option>
+          <option value="2x4">A4 八格（明信片 / 大卡牌）</option>
+          <option value="2x5">A4 十格（名片）</option>
+        </select>
+        <button id="pExportA4Btn" class="act-btn" style="width:100%;padding:8px">匯出 A4 列印 PDF</button>
+      </div>
+      <h3>圖層管理</h3>
+      <div id="pLayerList"></div>
+      <div class="tip" id="pLayerEmpty">畫布尚無圖層</div>
+    </div>
+  </aside>
+
+  <!-- 圖片中央畫布 -->
+  <div class="center">
+    <div class="topbar">
+      <button id="pPanBtn" title="手機單指拖曳畫布">🖐️ 移畫布</button>
+      <select id="pPreset">
+        <option value="744x1039" selected>海報 / 卡牌直式 (744×1039)</option>
+        <option value="1039x744">卡牌橫式 (1039×744)</option>
+        <option value="1080x1080">方形貼文 (1080×1080)</option>
+        <option value="1080x1350">IG 直式海報 (1080×1350)</option>
+        <option value="1240x1754">A4 海報 (1240×1754)</option>
+        <option value="1920x1080">簡報 16:9 (1920×1080)</option>
+        <option value="custom">自訂</option>
+      </select>
+      <input type="number" id="pW" value="744" min="50" max="5000"><span style="color:var(--muted)">×</span><input type="number" id="pH" value="1039" min="50" max="5000">
+      <button id="pUndo" title="復原">↶</button>
+      <button id="pRedo" title="重做">↷</button>
+      <button id="pZoomOut">－</button><span id="pZoomVal" style="font-size:11px;color:var(--muted);min-width:34px;text-align:center">100%</span><button id="pZoomIn">＋</button><button id="pFit">適應</button>
+      <span class="sp"></span>
+      <button id="pNew">清空</button>
+      <select id="pFormat">
+        <option value="png">PNG</option>
+        <option value="jpeg">JPG</option>
+        <option value="pdf">PDF（全部頁）</option>
+      </select>
+      <button id="pExportBtn" class="primary">⬇ 下載</button>
+    </div>
+    <div class="stage" id="pStage"><canvas id="pCanvas"></canvas></div>
+    <div class="pagebar">
+      <div class="pagelist" id="pPageList"></div>
+      <button id="pPgAdd">＋ 新增頁</button><button id="pPgDup">複製頁</button><button id="pPgDel">刪除頁</button>
+      <span id="pPgInfo" class="tip">1 / 1 頁</span>
+    </div>
+  </div>
+
+  <!-- 圖片右側屬性欄 -->
+  <aside class="side right" id="pRightDrawer">
+    <div class="drawer-bar">
+      <span>屬性設定</span>
+      <button class="close-drawer-btn" style="padding:3px 8px;font-size:12px">✕ 收起</button>
+    </div>
+    <div id="pPropCanvas">
+      <h3>畫布背景與配色主題</h3>
+      <div class="prop-row"><span>背景色</span><input type="color" id="pBgColor" value="#1e2430"></div>
+      <label>一鍵套用配色主題</label>
+      <div class="grid2" style="margin-bottom:8px">
+        <button data-theme="vintage">復古羊皮紙</button>
+        <button data-theme="cinema">電影黑金</button>
+        <button data-theme="forest">自然森綠</button>
+        <button data-theme="sunset">暖陽市集</button>
+      </div>
+      <div class="tip">點選畫布上的文字、圖片或 SVG 裝飾可直接拖曳微調；後續對話會自動讀取你手動改過的新位置與文字。</div>
+    </div>
+
+    <div id="pPropText" class="hidden">
+      <h3>文字屬性</h3>
+      <div class="prop-row"><span>字型</span>
+        <select id="pFont">
+          <option value="Noto Sans TC">思源黑體</option>
+          <option value="Noto Serif TC">思源宋體</option>
+          <option value="LXGW WenKai TC">霞鶩文楷</option>
+          <option value="Huninn">粉圓體</option>
+          <option value="Microsoft JhengHei">微軟正黑體</option>
+          <option value="Montserrat">Montserrat</option>
+          <option value="Playfair Display">Playfair</option>
+        </select>
+      </div>
+      <div class="prop-row"><span>大小</span><input type="number" id="pFontSize" min="8" max="600"></div>
+      <div class="prop-row"><span>顏色</span><input type="color" id="pTextColor"></div>
+      <div class="grid3" style="margin-bottom:6px">
+        <button id="pBold" style="font-weight:900">粗體</button>
+        <button id="pItalic" style="font-style:italic">斜體</button>
+        <button id="pAlign">置中</button>
+      </div>
+      <div class="prop-row"><span>行距</span><input type="range" id="pLineH" min="0.8" max="2.4" step="0.05"></div>
+      <div class="prop-row"><span>外框</span><input type="color" id="pStrokeCol"><input type="range" id="pStrokeW" min="0" max="16" step="0.5"></div>
+      <div class="prop-row"><span>底色</span><input type="color" id="pTextBg"><button id="pTextBgClear" style="padding:4px 8px">無</button></div>
+      <div class="grid4" style="margin-top:6px">
+        <button data-pfx="none">無特效</button><button data-pfx="shadow">陰影</button>
+        <button data-pfx="outline">白框</button><button data-pfx="gold">金字</button>
+      </div>
+    </div>
+
+    <div id="pPropShape" class="hidden">
+      <h3>形狀屬性</h3>
+      <div class="prop-row"><span>填色</span><input type="color" id="pFill"><button id="pFillClear" style="padding:4px 8px">透明</button></div>
+      <div class="prop-row"><span>邊框</span><input type="color" id="pShapeStroke"><input type="range" id="pShapeStrokeW" min="0" max="30" step="1"></div>
+      <div class="prop-row"><span>圓角</span><input type="range" id="pRadius" min="0" max="160" step="1"></div>
+    </div>
+
+    <div id="pPropSvg" class="hidden">
+      <h3>SVG 向量裝飾換色</h3>
+      <div class="prop-row"><span>主色</span><input type="color" id="pSvgPrimary" value="#f5c451"></div>
+      <div class="prop-row"><span>線條色</span><input type="color" id="pSvgStroke" value="#1e2d24"></div>
+      <div class="palette-row" id="pSvgSwatches"></div>
+    </div>
+
+    <div id="pPropImg" class="hidden">
+      <h3>圖片屬性</h3>
+      <button id="pImgSplit3" class="ok-btn" style="width:100%;margin-bottom:6px">一鍵拆三層（背景/主角/文字）</button>
+      <div class="grid2" style="margin-bottom:6px">
+        <button id="pImgCover">填滿底圖</button>
+        <button id="pImgRemoveBg">圖片去背</button>
+      </div>
+      <div class="prop-row"><span>亮度</span><input type="range" id="pImgBright" min="-0.5" max="0.5" step="0.02" value="0"></div>
+      <div class="prop-row"><span>對比</span><input type="range" id="pImgContrast" min="-0.5" max="0.5" step="0.02" value="0"></div>
+      <div id="pImgStatus" class="tip"></div>
+    </div>
+
+    <div id="pPropCommon" class="hidden">
+      <h3>對齊與圖層</h3>
+      <div class="prop-row"><span>透明度</span><input type="range" id="pOpacity" min="0.05" max="1" step="0.05"></div>
+      <div class="grid3" style="margin-bottom:6px">
+        <button data-palign="left">靠左</button><button data-palign="hcenter">置中</button><button data-palign="right">靠右</button>
+        <button data-palign="top">靠上</button><button data-palign="vcenter">垂直中</button><button data-palign="bottom">靠下</button>
+      </div>
+      <div class="grid2">
+        <button id="pFront">最上層</button><button id="pBack">最底層</button>
+        <button id="pDup">複製</button><button id="pLock">鎖定</button>
+        <button id="pDel" style="grid-column:span 2;background:var(--danger)">刪除物件</button>
+      </div>
+    </div>
+  </aside>
+
+  <nav class="mobile-nav" id="pMobileNav">
+    <button data-pmnav="chat" class="on"><span>💬</span><span>AI 對話</span></button>
+    <button data-pmnav="tools"><span>📐</span><span>構圖拆層</span></button>
+    <button data-pmnav="layers"><span>📑</span><span>圖層列印</span></button>
+    <button data-pmnav="props"><span>⚙️</span><span>屬性</span></button>
+    <button data-pmnav="close"><span>🖼️</span><span>看畫布</span></button>
+  </nav>
+</div>
+
+<!-- ======================= 分頁 2：🎬 動畫製作（無風格選單 ＋ 單一連續記憶導演） ======================= -->
+<div id="tab-anim" class="workspace hidden">
+  <aside class="side" id="aLeftDrawer">
+    <div class="drawer-bar">
+      <span id="aLeftTitle">AI 動畫導演對話</span>
+      <button class="close-drawer-btn" style="padding:3px 8px;font-size:12px">✕ 收起</button>
+    </div>
+    <div class="stabs" id="aSubTabs">
+      <button data-apanel="chat" class="on">💬 導演對話</button>
+      <button data-apanel="rig">🦴 骨骼動作</button>
+      <button data-apanel="scenes">🎞️ 10分分鏡</button>
+    </div>
+
+    <div class="chat-panel apanel" data-apanel="chat">
+      <div class="mem-bar">
+        <div class="mem-tags" id="aMemoryTags"><span class="mtag empty">🧠 尚無動畫記憶，開始對話後會記住角色、風格與分鏡</span></div>
+        <button id="aNewChatBtn" style="padding:3px 7px;font-size:11px;flex:none" title="清除記憶開始全新動畫">🆕 新對話</button>
+      </div>
+      <div class="chat-log" id="aChatLog">
+        <div class="msg ai">你好！請直接輸入動畫主角、動作與風格（例如：「日系動漫風，我在飛機上做飛翔動作」）。
+之後的所有對話都會延續同一部動畫與風格，可以隨時微調動作幅度、改場景光影、加字幕或新增下一幕！</div>
+      </div>
+      <div class="chat-chips" id="aQuickChips"></div>
+      <div class="chat-compose">
+        <div class="chat-toolbar">
+          <span class="tip">風格、動作、片長直接打在對話中即可</span>
+        </div>
+        <div class="chat-compose-row">
+          <textarea id="aChatInput" placeholder="輸入指令（例：吉卜力風，一隻狗在草地狂叫 / 接著說：嘴巴張大一點、改成下雨夜晚、新增第二幕）"></textarea>
+          <button id="aChatSendBtn" class="primary" style="padding:12px 14px;flex:none">送出</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-scroll apanel hidden" data-apanel="rig">
+      <div class="box">
+        <h4>目前分鏡幕骨骼動作</h4>
+        <div class="prop-row"><span>部位動作</span>
+          <select id="aActionPreset">
+            <option value="wings">✈️ 雙臂展翅＋機身側傾平衡</option>
+            <option value="bark">🐕 張嘴咆哮狂叫＋前肢蹬踏</option>
+            <option value="preach">🗣️ 高舉右手宣講＋轉頭開口</option>
+            <option value="run">🏃 全身跑步跨步＋擺臂循環</option>
+            <option value="walk">🚶 自然邁步行走＋肩胯擺動</option>
+            <option value="jump">🦘 蓄力屈膝跳躍＋空中舒展</option>
+            <option value="playMusic">🎸 雙手彈奏樂器＋身體律動</option>
+            <option value="fight">⚔️ 出拳揮擊戰鬥＋急促呼吸</option>
+            <option value="idle">🧍 細膩呼吸起伏＋衣髮微動</option>
+            <option value="none">⏹️ 靜止無變形</option>
+          </select>
+        </div>
+        <div class="prop-row"><span>手腳幅度</span><input type="range" id="aLimbAmp" min="0" max="2.4" step="0.1" value="1.2"></div>
+        <div class="prop-row"><span>嘴部張合</span><input type="range" id="aMouthAmp" min="0" max="2.4" step="0.1" value="1.2"></div>
+        <div class="prop-row"><span>胸腔呼吸</span><input type="range" id="aBreathAmp" min="0" max="2.4" step="0.1" value="1.0"></div>
+        <div class="prop-row"><span>衣髮風力</span><input type="range" id="aClothAmp" min="0" max="2.4" step="0.1" value="1.1"></div>
+        <label class="check"><input type="checkbox" id="aShowPinsChk"> 🎯 顯示關節點（可直接在畫布拖曳對位）</label>
+        <div class="grid2" style="margin-top:6px">
+          <button id="aResetPinsBtn">重設關節位置</button>
+          <button id="aUploadSceneImgBtn" class="act-btn">換成自訂圖片</button>
+        </div>
+        <input type="file" id="aUploadSceneImgFile" accept="image/*" hidden>
+      </div>
+
+      <div class="box">
+        <h4>本幕字幕與動態效果</h4>
+        <textarea id="aSubText" style="min-height:48px;font-size:12px" placeholder="輸入本幕對白或旁白字幕（留空不顯示）"></textarea>
+        <div class="prop-row" style="margin-top:6px"><span>字幕動態</span>
+          <select id="aSubAnim">
+            <option value="typewriter">逐字打字出現</option>
+            <option value="slideUp">由下往上滑入</option>
+            <option value="static">固定顯示</option>
+          </select>
+        </div>
+        <div class="prop-row"><span>顏色字級</span>
+          <input type="color" id="aSubColor" value="#ffffff">
+          <input type="number" id="aSubSize" value="36" min="14" max="120">
+        </div>
+      </div>
+    </div>
+
+    <div class="side-scroll apanel hidden" data-apanel="scenes">
+      <div class="box">
+        <h4>長片總長度與多幕劇本</h4>
+        <div class="prop-row"><span>目標片長</span>
+          <select id="aTotalDur">
+            <option value="10">10 秒短片</option>
+            <option value="30">30 秒短片</option>
+            <option value="60">1 分鐘 (60秒)</option>
+            <option value="180">3 分鐘 (180秒)</option>
+            <option value="300">5 分鐘 (300秒)</option>
+            <option value="600" selected>10 分鐘長片 (600秒)</option>
+            <option value="900">15 分鐘長片 (900秒)</option>
+          </select>
+        </div>
+        <div class="grid3" style="margin-top:6px">
+          <button id="aAddSceneBtn" class="act-btn">＋ 新增幕</button>
+          <button id="aDupSceneBtn">複製幕</button>
+          <button id="aDelSceneBtn" style="background:var(--danger)">刪除幕</button>
+        </div>
+        <button id="aExpandMultiBtn" style="width:100%;margin-top:6px;padding:7px">依目前主題自動拆成 4 幕連續劇本</button>
+      </div>
+      <h3>分鏡列表（時間軸依序連播）</h3>
+      <div id="aSceneList"></div>
+    </div>
+  </aside>
+
+  <div class="center">
+    <div class="topbar">
+      <button id="aPlayBtn" class="play-btn playing">⏸️ 播放中</button>
+      <select id="aSizePreset">
+        <option value="1280x720" selected>16:9 寬螢幕 (1280×720)</option>
+        <option value="720x1280">9:16 手機直式 (720×1280)</option>
+        <option value="768x1024">3:4 直式卡牌 (768×1024)</option>
+        <option value="1024x1024">1:1 方形 (1024×1024)</option>
+      </select>
+      <span id="aEngineBadge" class="status-pill">14×14 骨骼引擎</span>
+      <span class="sp"></span>
+      <button id="aExportWebmBtn" class="primary">⬇ 匯出影片 (.webm)</button>
+    </div>
+    <div class="stage" id="aStage"><canvas id="aCanvas" width="1280" height="720" style="max-width:100%;max-height:100%;object-fit:contain;cursor:crosshair"></canvas></div>
+    <div class="timeline-bar">
+      <span style="color:var(--muted);font-size:11px">⏱️ 時間軸</span>
+      <input type="range" id="aScrubber" min="0" max="600" step="0.05" value="0">
+      <span id="aTimecode" class="tc-text">00:00 / 10:00</span>
+    </div>
+    <div class="pagebar">
+      <div class="pagelist" id="aSceneStrip"></div>
+    </div>
+  </div>
+
+  <aside class="side right" id="aRightDrawer">
+    <div class="drawer-bar">
+      <span>分鏡設定</span>
+      <button class="close-drawer-btn" style="padding:3px 8px;font-size:12px">✕ 收起</button>
+    </div>
+    <h3>目前分鏡幕內容</h3>
+    <div class="prop-row"><span>幕名稱</span><input type="text" id="aSceneTitle"></div>
+    <div class="prop-row"><span>本幕秒數</span><input type="number" id="aSceneDurInput" min="2" max="600" value="150"></div>
+    <label>畫面中文描述</label>
+    <textarea id="aScenePromptZh" style="min-height:56px;font-size:12px"></textarea>
+    <label>英文視覺指令</label>
+    <textarea id="aScenePromptEn" style="min-height:56px;font-size:11px;color:#cbd5e1"></textarea>
+    <div class="prop-row" style="margin-top:6px">
+      <span>Seed</span><input type="number" id="aSceneSeed" placeholder="隨機">
+    </div>
+    <button id="aSceneRedrawBtn" class="primary" style="width:100%;padding:9px;margin-top:4px">🔄 重新生成本幕畫面</button>
+    <div id="aSceneStatus" class="tip" style="margin-top:8px;color:var(--accent2)"></div>
+  </aside>
+
+  <nav class="mobile-nav" id="aMobileNav">
+    <button data-amnav="chat" class="on"><span>💬</span><span>導演對話</span></button>
+    <button data-amnav="rig"><span>🦴</span><span>骨骼動作</span></button>
+    <button data-amnav="scenes"><span>🎞️</span><span>分鏡幕</span></button>
+    <button data-amnav="props"><span>⚙️</span><span>幕設定</span></button>
+    <button data-amnav="close"><span>🎬</span><span>看畫面</span></button>
+  </nav>
+</div>
+
+<!-- ======================= ⚙️ 設定視窗 ======================= -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal-box">
+    <h3>⚙️ 私人無限制通道、AI 大腦與雲端設定</h3>
+    <div class="tip">填入 Cloudflare Worker 網址即可同時啟用「免費 70B 設計大腦」與「零冷卻 FLUX 生圖」（請確認 Cloudflare 的 worker.js 已更新為含 chat 模式的最新版）。</div>
+
+    <label>⚡ Cloudflare Worker 網址（最推薦：免費 70B 大腦 ＋ 零冷卻生圖）</label>
+    <input type="text" id="cfgCfWorkerUrl" placeholder="例如：https://my-ai-img.你的帳號.workers.dev">
+
+    <label>🔐 Cloudflare Worker 密碼（選填，對應 API_SECRET）</label>
+    <input type="password" id="cfgCfWorkerSecret" placeholder="沒設定可留空">
+
+    <label>🧠 Gemini API Key（選填，免費申請：最強對話大腦 ＋ 原地改圖）</label>
+    <input type="password" id="cfgGeminiKey" placeholder="AIzaSy...">
+
+    <label>⚡ Groq API Key（選填，免費極速 70B 對話大腦）</label>
+    <input type="password" id="cfgGroqKey" placeholder="gsk_...">
+
+    <label>🎨 HuggingFace Token（選填，免費 FLUX.1 備援）</label>
+    <input type="password" id="cfgHfToken" placeholder="hf_...">
+
+    <label>☁️ Firebase Realtime Database 網址（跨裝置同步）</label>
+    <input type="text" id="cfgFbUrl" value="https://money-d8327-default-rtdb.firebaseio.com">
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button id="cfgCloseBtn" style="padding:8px 14px">關閉</button>
+      <button id="cfgSaveBtn" class="primary" style="padding:8px 16px">儲存設定</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* =====================================================================
-   第 1 部分腳本（升級版）：
+   第 1 部分腳本：
    1. 共用工具 / IndexedDB / 設定管理
    2. SVGStudio：原生 SVG 向量裝飾庫
-   3. ImageGenEngine：Cloudflare Workers AI + Gemini + HF + 無限制多節點生圖
-   4. AIBrain v2：串接 Cloudflare 70B LLM / Gemini / Groq ＋ 完整 DM 文案/畫面分離萃取器
-   5. OCRLayoutEngine：中文 OCR 抓字與背景修補
+   3. StyleParser & Zero-Text Pure Scene Compiler（絕不把海報/日期/標題滲透進生圖提示詞）
+   4. ImageGenEngine：Cloudflare Workers AI + Gemini + HF + 無限制多節點生圖
+   5. AIBrain v3：完整跨輪設計記憶（Design Memory）＋ 70B LLM 與離線雙軌同步記憶
+   6. OCRLayoutEngine：中文 OCR 抓字與背景修補
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -26,7 +677,7 @@ const loadScript = (() => {
 })();
 
 const dbReady = new Promise((resolve, reject) => {
-  const req = indexedDB.open("ai-unified-studio-v2", 1);
+  const req = indexedDB.open("ai-unified-studio-v3", 1);
   req.onupgradeneeded = () => { req.result.createObjectStore("kv"); };
   req.onsuccess = () => resolve(req.result);
   req.onerror = () => reject(req.error);
@@ -91,7 +742,7 @@ function switchMainTab(name) {
 }
 
 /* =====================================================================
-   ✒️ SVGStudio（原生向量裝飾產生器）
+   ✒️ SVGStudio（原生向量裝飾庫）
    ===================================================================== */
 const SVGStudio = (() => {
   function getPreset(name, primary = "#f5c451", stroke = "#1e2d24") {
@@ -157,23 +808,64 @@ const SVGStudio = (() => {
 })();
 
 /* =====================================================================
-   視覺淨化與高速翻譯（把日期、地址、電話、DM字眼從生圖提示詞抽離，只留純畫面）
+   🎨 文字風格解析器 ＋ 零假字純淨場景編譯器
+   （徹底解決 FLUX 把「做一張」「海報」「12/20」畫成假英文的問題！）
    ===================================================================== */
-const VISUAL_ANCHORS = [
-  { reg: /飛機|客機|班機/, clip: "giant commercial passenger jet airplane with wide wings and jet engines clearly visible" },
-  { reg: /戰鬥機|戰機/, clip: "supersonic fighter jet aircraft with wings and cockpit" },
-  { reg: /狗|犬|柴犬/, clip: "realistic canine dog subject in focus, detailed fur" },
-  { reg: /貓|貓咪/, clip: "realistic feline cat subject in focus, detailed whiskers" },
-  { reg: /保羅|彼得|使徒|摩西|耶穌/, clip: "bearded 1st-century Mediterranean biblical man in woven linen tunic and mantle cloak" },
-  { reg: /雅典|衛城|帕德嫩|神廟/, clip: "ancient Athens Acropolis stone steps, classical Parthenon marble temple columns" },
-  { reg: /聖誕|耶誕/, clip: "glowing Christmas tree with warm golden fairy lights, cozy winter festive atmosphere, bokeh lights" },
-  { reg: /市集|園遊會|攤位/, clip: "charming outdoor weekend artisan market with wooden stalls, warm string lights, festive evening atmosphere" },
-  { reg: /音樂會|演唱會|樂團/, clip: "atmospheric live music stage with warm spotlights, glowing audience silhouettes, acoustic instruments" },
-  { reg: /講座|課程|工作坊|論壇/, clip: "modern clean creative workshop studio space, warm architectural lighting, inspiring minimal aesthetic" },
-  { reg: /咖啡|甜點|美食|餐飲/, clip: "artisan coffee and pastries on warm wooden table, inviting golden hour cafe lighting, appetizing editorial photography" },
-  { reg: /特賣|週年慶|折扣|促銷/, clip: "vibrant stylish studio product display backdrop, dynamic geometric lighting, modern commercial aesthetic" },
-  { reg: /運動|排球|籃球|路跑|比賽/, clip: "dynamic sports arena action photography, dramatic stadium rim lighting, energetic motion" }
+const STYLE_DICT = [
+  { reg: /吉卜力|宮崎駿/, label: "吉卜力手繪動畫風", en: "Studio Ghibli hand-painted gouache and watercolor scenic art, lush warm sunlight, soft clouds, rich painterly brushstrokes" },
+  { reg: /新海誠|日系光影|日系動漫|動漫風|二次元|動畫風/, label: "日系劇場版動漫風", en: "Makoto Shinkai anime film scenic art, luminous atmospheric sky, detailed clouds, radiant cinematic rim lighting" },
+  { reg: /水彩|手繪水彩/, label: "溫暖手繪水彩風", en: "delicate warm watercolor painting on textured cold-press paper, soft pigment washes, gentle ink outlines, storybook charm" },
+  { reg: /手繪|繪本|插畫風|插畫/, label: "溫馨手繪插畫風", en: "warm hand-drawn editorial storybook illustration, rich colored pencil and gouache texture, cozy charming art style" },
+  { reg: /皮克斯|迪士尼|3D公仔|3D動畫|3D風|3D/, label: "3D 電影渲染風", en: "Pixar style 3D cinematic render, soft global illumination, tactile materials, warm depth of field" },
+  { reg: /寫實|攝影|照片|實拍|電影感|電影風/, label: "電影級寫實攝影", en: "cinematic 35mm film photography, natural golden light, shallow depth of field, authentic textures, photorealistic" },
+  { reg: /底片|膠捲|日系清新|文青/, label: "日系底片文青風", en: "Japanese analog 35mm film photography, Kodak Portra soft tones, airy natural light, gentle grain" },
+  { reg: /賽博龐克|霓虹|未來科幻|科幻/, label: "賽博龐克霓虹風", en: "cyberpunk neon night cityscape, wet reflective streets, vibrant cyan and magenta atmospheric glow" },
+  { reg: /復古銅版|銅版畫|版畫|羊皮紙|中世紀/, label: "復古銅版線畫風", en: "antique copperplate engraving illustration on aged warm cream parchment, fine crosshatching ink art" },
+  { reg: /油畫|古典油畫|厚塗/, label: "古典油畫厚塗風", en: "classical oil painting with visible impasto brushwork, dramatic chiaroscuro lighting, museum masterpiece" },
+  { reg: /水墨|國畫|東方水墨/, label: "東方水墨意境風", en: "traditional East Asian ink wash painting on textured xuan paper, poetic negative space, expressive brushstrokes" },
+  { reg: /浮世繪/, label: "浮世繪木刻風", en: "traditional Japanese ukiyo-e woodblock print art, mineral pigments, bold organic lines" },
+  { reg: /極簡|扁平|向量|現代簡約/, label: "現代極簡插畫風", en: "modern minimalist flat editorial art, clean geometric harmony, curated muted color palette" },
+  { reg: /黏土|定格動畫|羊毛氈/, label: "立體手作黏土風", en: "handcrafted stop-motion clay miniature diorama photography, tactile matte texture, warm studio lighting" },
+  { reg: /像素|點陣|8bit/i, label: "復古像素藝術風", en: "detailed retro 16-bit pixel art scene, rich vibrant palette, charming isometric details" },
+  { reg: /素描|鉛筆/, label: "手繪鉛筆素描風", en: "fine graphite pencil sketch illustration on warm textured sketch paper, delicate shading" }
 ];
+
+const SCENE_EXPANDER = [
+  { reg: /週末市集|假日市集|市集|園遊會|文創市集/, en: "bustling charming outdoor artisan craft market with striped canvas canopies, wooden booths displaying handmade ceramics, fresh flowers, artisan pastries and coffee, happy visitors strolling along a tree-lined park pathway" },
+  { reg: /聖誕|耶誕/, en: "magical winter evening plaza with a tall glowing evergreen tree decorated with warm golden fairy lights, cozy wooden chalets, gentle falling snow, soft bokeh lights" },
+  { reg: /音樂會|演唱會|樂團|駐唱/, en: "intimate outdoor acoustic live music performance under warm glowing string lights, musicians playing guitar on a wooden stage, enchanted evening sky" },
+  { reg: /咖啡|甜點|下午茶|烘焙/, en: "artisan pour-over coffee and freshly baked pastries arranged on a rustic wooden cafe table bathed in warm afternoon window light" },
+  { reg: /講座|課程|工作坊|論壇|讀書會/, en: "sunlit modern wooden creative studio with plants, warm architectural sunlight streaming through tall windows, cozy inspiring atmosphere" },
+  { reg: /飛機|客機|班機/, en: "giant commercial passenger jet airplane with wide swept wings and engines soaring high above a sunlit sea of fluffy white clouds" },
+  { reg: /狗|犬|柴犬/, en: "expressive realistic dog with detailed fur and lively posture" },
+  { reg: /保羅|使徒|宣教|雅典|衛城/, en: "ancient Athens Acropolis stone steps overlooking the marble Parthenon columns under warm Mediterranean sunlight, bearded 1st-century Mediterranean man in woven linen tunic speaking passionately to attentive listeners" },
+  { reg: /排球|籃球|路跑|運動|比賽/, en: "dynamic sunlit sports court action scene with dramatic golden rim lighting and energetic atmosphere" }
+];
+
+function extractStyleFromText(rawZh) {
+  const s = rawZh || "";
+  for (const item of STYLE_DICT) {
+    if (item.reg.test(s)) return { label: item.label, en: item.en };
+  }
+  const customM = s.match(/([\u4e00-\u9fffA-Za-z0-9]{2,8})(?:風格|畫風|風)/);
+  if (customM && !/^(?:大|微|涼|冷|暖|迎|吹|強|春|秋|冬|夏)$/.test(customM[1])) {
+    return { label: customM[0], en: "" };
+  }
+  return null;
+}
+
+function extractLightingFromText(rawZh) {
+  const s = rawZh || "";
+  const hints = [];
+  if (/黃昏|夕陽|日落|傍晚/.test(s)) hints.push("warm golden hour sunset glow");
+  if (/夜晚|晚上|夜景|星空|月光/.test(s)) hints.push("deep twilight evening sky with warm ambient lights");
+  if (/串燈|燈串|燈泡/.test(s)) hints.push("glowing warm tungsten fairy string lights overhead");
+  if (/下雨|雨天|雨夜/.test(s)) hints.push("gentle rain with shimmering wet ground reflections");
+  if (/下雪|雪景|飄雪/.test(s)) hints.push("soft snowflakes drifting in the air");
+  if (/清晨|早晨|晨光|日出/.test(s)) hints.push("crisp morning sunrise light rays");
+  if (/櫻花|花瓣/.test(s)) hints.push("blooming cherry blossom trees with drifting pink petals");
+  return hints;
+}
 
 async function fastTranslateEn(text) {
   if (!text || !text.trim()) return "";
@@ -201,49 +893,78 @@ async function fastTranslateEn(text) {
   try { return await Promise.any([gtx, mm]); } catch { return s; }
 }
 
-function stripCopywritingMetadata(rawZh) {
+/* 徹底移除任何會讓 FLUX 畫出英文/數字假字的元指令 */
+function sanitizeToPureSceneZh(rawZh) {
   return (rawZh || "")
-    .replace(/(?:活動)?(?:時間|日期|地點|地址|費用|票價|報名費|報名方式|報名|聯絡|電話|主辦|對象|網站|LINE)[：:\s]+[^\n，,。]+/gi, " ")
+    .replace(/(?:活動|主|副)?(?:標題|名稱|時間|日期|地點|地址|費用|票價|報名費|報名|聯絡|電話|主辦|亮點|字幕)[：:\s]+[^\n，,。]+/gi, " ")
     .replace(/\d{4}[\/\-年]\d{1,2}[\/\-月]\d{1,2}日?/g, " ")
     .replace(/\d{1,2}[\/月]\d{1,2}日?/g, " ")
     .replace(/(?:上午|下午|晚上|中午|凌晨)?\s*\d{1,2}[:：點]\d{0,2}\s*(?:[-~～至到]\s*\d{1,2}[:：點]\d{0,2})?/g, " ")
     .replace(/0\d{1,3}-?\d{3,4}-?\d{3,4}/g, " ")
-    .replace(/幫我做一張|幫我設計|幫我做|請做一張|做一張|畫一張|生成一張|製作|設計一張|海報|宣傳單|傳單|DM|dm|文宣|邀請卡|免費入場|歡迎參加|立即報名/g, " ")
+    .replace(/幫我做一張|幫我設計一張?|幫我畫一張?|請做一張|做一張|畫一張|生成一張|製作|設計|海報|宣傳單|傳單|DM|dm|文宣|邀請卡|封面|免費入場|歡迎參加|立即報名|風格改成|畫風改成|改成|換成/g, " ")
     .replace(/[，,。、；;：:\s]+/g, " ")
     .trim();
 }
 
-async function compileAccurateVisualPrompt(rawZh, styleHint = "", forDM = false) {
-  let visualZh = forDM ? stripCopywritingMetadata(rawZh) : (rawZh || "").trim();
-  const anchors = [];
+/* 清除英文中容易誘發假字的危險單字（絕不送 poster/typography/make a 給生圖模型） */
+function scrubDangerousTextTokensEn(enStr) {
+  return (enStr || "")
+    .replace(/\b(make a|create a|design a|poster|flyer|brochure|banner|typography|lettering|title|headline|subtitle|slogan|watermark|logo|caption|date|time)\b/gi, "")
+    .replace(/\b\d{1,2}\/\d{1,2}\b/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
 
-  if (!forDM) {
-    if (/^我們/.test(visualZh)) { visualZh = visualZh.replace(/^我們/, "一群年輕主角（全身清晰入鏡），"); anchors.push("full body group of young people"); }
-    else if (/^我|[，,。！!？?\s]我/.test(visualZh)) { visualZh = visualZh.replace(/^我/, "一位年輕主角（全身與四肢清晰入鏡），").replace(/([，,。！!？?\s])我/g, "$1這位主角"); anchors.push("full body young protagonist"); }
-    if (/在飛機上/.test(visualZh) && /飛翔|展翅|動作|站/.test(visualZh)) {
-      visualZh = visualZh.replace(/在飛機上/g, "雙腳穩穩站在高空飛行的巨大民航客機機身與機翼頂部表面上，");
-      anchors.push("person standing on top of a giant commercial airplane exterior fuselage and wide wings in mid-air");
-    }
-    if (/做?飛翔的?動作|展翅動作/.test(visualZh)) {
-      visualZh = visualZh.replace(/做?飛翔的?動作|展翅動作/g, "雙腳站穩，雙手臂向左右兩側水平完全張開做出展翅姿勢");
-      anchors.push("both arms stretched wide open horizontally like wings");
-    }
-    if (/狂叫|大叫|吠叫|咆哮/.test(visualZh)) {
-      visualZh = visualZh.replace(/狂叫|大叫|吠叫|咆哮/g, "張大嘴巴露出牙齒大聲吼叫，充滿爆發力");
-      anchors.push("mouth wide open mid-bark showing teeth and tongue");
+/* 根據累積的完整設計記憶，編譯出一句純淨、絕不出現假字的專業英文畫面描述 */
+async function compilePureSceneFromMemory(mem, forDM = true) {
+  const parts = [];
+  const fullContextZh = [mem.subject, ...(mem.extraVisuals || [])].filter(Boolean).join("，");
+
+  /* 1. 優先展開高質感場景視覺描述 */
+  let matchedScene = false;
+  SCENE_EXPANDER.forEach(sc => {
+    if (sc.reg.test(fullContextZh)) { parts.push(sc.en); matchedScene = true; }
+  });
+
+  /* 2. 翻譯使用者具體提到的主體與後續對話累積的修改細節 */
+  const cleanZh = sanitizeToPureSceneZh(fullContextZh);
+  if (cleanZh) {
+    let translated = cleanZh;
+    if (/^我|[，,\s]我/.test(translated)) translated = translated.replace(/我/g, "一位年輕主角");
+    if (/在飛機上/.test(translated) && /飛翔|展翅|動作/.test(translated)) {
+      parts.push("young person standing firmly on top of the fuselage and wide wings of a flying commercial jet airplane, stretching both arms wide open horizontally like wings");
+    } else if (!matchedScene || (mem.extraVisuals && mem.extraVisuals.length > 0)) {
+      const enBody = scrubDangerousTextTokensEn(await fastTranslateEn(translated));
+      if (enBody) parts.push(enBody);
     }
   }
 
-  VISUAL_ANCHORS.forEach(a => { if (a.reg.test(rawZh)) anchors.push(a.clip); });
-  let en = visualZh ? await fastTranslateEn(visualZh) : "";
-  en = en.replace(/\bI'm\b|\bI am\b/gi, "A young protagonist is")
-         .replace(/\bon the plane\b/gi, "standing on top of a giant commercial airplane fuselage and wide wings");
+  /* 3. 光影與氛圍（來自累積記憶） */
+  if (mem.lighting) {
+    const lHints = extractLightingFromText(mem.lighting);
+    if (lHints.length) parts.push(lHints.join(", "));
+    else parts.push(scrubDangerousTextTokensEn(await fastTranslateEn(mem.lighting)));
+  }
 
-  const framing = forDM
-    ? "vertical poster background composition, main visual focal point centered in middle, clean uncluttered space at top and bottom margins for typography, absolutely NO text, NO letters, NO words, NO logos"
-    : "clean composition, high resolution, detailed lighting, no text watermark";
+  /* 4. 風格（完全由使用者在文字中輸入並記住） */
+  if (mem.styleEn) {
+    parts.push(mem.styleEn);
+  } else if (mem.styleLabel) {
+    const stMatch = extractStyleFromText(mem.styleLabel);
+    if (stMatch?.en) parts.push(stMatch.en);
+    else parts.push(scrubDangerousTextTokensEn(await fastTranslateEn(mem.styleLabel)) + " art style");
+  } else {
+    parts.push("warm editorial scenic illustration, rich natural lighting, fine artistic details");
+  }
 
-  return [...new Set(anchors), en, styleHint || "editorial high quality visual art, atmospheric lighting", framing].filter(Boolean).join(", ");
+  /* 5. 安全構圖詞（使用純風景留白語言，絕不提 poster/text/typography 避免反效果） */
+  if (forDM) {
+    parts.push("full-bleed edge-to-edge scenic artwork, main subject framed in the middle third, calm open sky and soft airy breathing space at the top third and lower margin, pure scenery completely blank of any signs, shop boards, or written markings");
+  } else {
+    parts.push("full-bleed detailed artwork, balanced cinematic composition, pure scenery without written markings");
+  }
+
+  return scrubDangerousTextTokensEn([...new Set(parts)].filter(Boolean).join(", "));
 }
 
 /* =====================================================================
@@ -284,14 +1005,14 @@ const ImageGenEngine = (() => {
     return await new Promise(res => cv.toBlob(b => res(b || blob), "image/jpeg", 0.93));
   }
 
-  async function tryCloudflareWorker({ prompt, width, height, quality, refDataUrl, strength }, cfg) {
+  async function tryCloudflareWorker({ prompt, width, height, refDataUrl, strength }, cfg) {
     const headers = { "Content-Type": "application/json" };
     if (cfg.cfWorkerSecret) headers["X-API-Secret"] = cfg.cfWorkerSecret;
     const mode = refDataUrl ? "img2img" : "flux";
-    const steps = mode === "img2img" ? 18 : (quality === "final" ? 8 : 4);
+    const steps = mode === "img2img" ? 18 : 6;
     const res = await fetch(cfg.cfWorkerUrl, {
       method: "POST", headers,
-      body: JSON.stringify({ prompt, width, height, mode, steps, imageBase64: refDataUrl || null, strength: strength || 0.72 })
+      body: JSON.stringify({ prompt, width, height, mode, steps, imageBase64: refDataUrl || null, strength: strength || 0.7 })
     });
     if (!res.ok) throw new Error("CF Worker " + res.status);
     const j = await res.json();
@@ -322,11 +1043,11 @@ const ImageGenEngine = (() => {
     throw new Error("Gemini image unavailable");
   }
 
-  async function tryHuggingFace(prompt, w, h, quality, token) {
+  async function tryHuggingFace(prompt, w, h, token) {
     const res = await fetch("https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell", {
       method: "POST",
       headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ inputs: prompt, parameters: { width: Math.min(1024, Math.round(w / 16) * 16), height: Math.min(1024, Math.round(h / 16) * 16), num_inference_steps: quality === "final" ? 8 : 4 } })
+      body: JSON.stringify({ inputs: prompt, parameters: { width: Math.min(1024, Math.round(w / 16) * 16), height: Math.min(1024, Math.round(h / 16) * 16), num_inference_steps: 6 } })
     });
     if (!res.ok) throw new Error("HF " + res.status);
     const blob = await res.blob();
@@ -334,30 +1055,9 @@ const ImageGenEngine = (() => {
     return { dataUrl: await blobToDataURL(blob), engine: "HF FLUX.1" };
   }
 
-  async function tryAIHorde(prompt, w, h, onProgress) {
-    if (onProgress) onProgress("切換至 AI Horde 免費分散式 GPU 生成中…");
-    const hw = Math.min(1024, Math.max(512, Math.floor(w / 64) * 64));
-    const hh = Math.min(1024, Math.max(512, Math.floor(h / 64) * 64));
-    const res = await fetch("https://stablehorde.net/api/v2/generate/async", {
-      method: "POST", headers: { "Content-Type": "application/json", "apikey": "0000000000" },
-      body: JSON.stringify({ prompt, params: { width: hw, height: hh, steps: 20, n: 1 } })
-    });
-    if (!res.ok) throw new Error("Horde init");
-    const { id } = await res.json();
-    for (let i = 0; i < 18; i++) {
-      await sleep(2200);
-      const st = await (await fetch(`https://stablehorde.net/api/v2/generate/status/${id}`)).json();
-      if (st.done && st.generations?.[0]?.img) {
-        const b = await (await fetch(st.generations[0].img)).blob();
-        return { dataUrl: await blobToDataURL(b), engine: "AI Horde GPU" };
-      }
-    }
-    throw new Error("Horde timeout");
-  }
-
-  async function generate({ prompt, width = 768, height = 1024, seed = rand(), quality = "draft", refDataUrl = null, strength = 0.72, onProgress = null }) {
+  async function generate({ prompt, width = 768, height = 1024, seed = rand(), refDataUrl = null, strength = 0.7, onProgress = null }) {
     const cfg = getConfig();
-    const cleanPrompt = prompt.trim();
+    const cleanPrompt = scrubDangerousTextTokensEn(prompt);
 
     if (refDataUrl && cfg.geminiKey) {
       try {
@@ -369,8 +1069,8 @@ const ImageGenEngine = (() => {
 
     if (cfg.cfWorkerUrl) {
       try {
-        if (onProgress) onProgress(refDataUrl ? "Cloudflare Worker 圖生圖構圖引導中…" : `Cloudflare FLUX (${quality === "final" ? "精繪" : "草稿"}) 生圖中…`);
-        const r = await tryCloudflareWorker({ prompt: cleanPrompt, width, height, quality, refDataUrl, strength }, cfg);
+        if (onProgress) onProgress(refDataUrl ? "Cloudflare Worker 圖生圖中…" : "Cloudflare 私人 FLUX 生圖中…");
+        const r = await tryCloudflareWorker({ prompt: cleanPrompt, width, height, refDataUrl, strength }, cfg);
         return { ...r, seed };
       } catch (e) { console.warn("CF Worker fallback:", e); }
     }
@@ -385,22 +1085,24 @@ const ImageGenEngine = (() => {
 
     if (cfg.hfToken) {
       try {
-        if (onProgress) onProgress("HuggingFace FLUX.1 高速生圖中…");
-        const r = await tryHuggingFace(cleanPrompt, width, height, quality, cfg.hfToken);
+        if (onProgress) onProgress("HuggingFace FLUX.1 生成中…");
+        const r = await tryHuggingFace(cleanPrompt, width, height, cfg.hfToken);
         return { ...r, seed };
       } catch {}
     }
 
+    /* 免金鑰備援（Pollinations 雙引擎分流，跳過容易失敗的 Horde init） */
     const slot = (channelCounter++) % 2;
     const routes = [
-      { model: quality === "final" ? "flux" : (slot === 0 ? "flux" : "turbo"), jitter: 0 },
+      { model: slot === 0 ? "flux" : "turbo", jitter: 0 },
       { model: slot === 0 ? "turbo" : "flux", jitter: 1 },
-      { model: "turbo", jitter: 2 }
+      { model: "turbo", jitter: 2 },
+      { model: "flux", jitter: 3 }
     ];
     for (const rt of routes) {
       try {
-        if (onProgress) onProgress(`免費多節點生圖中 (${rt.model})…`);
-        const offsets = [[0, 0], [-8, -8], [8, -8]];
+        if (onProgress) onProgress(`免費備援繪圖中 (${rt.model})…`);
+        const offsets = [[0, 0], [-8, -8], [8, -8], [-16, 0]];
         const [dw, dh] = offsets[rt.jitter % offsets.length];
         const q = new URLSearchParams({
           width: String(Math.max(256, width + dw)), height: String(Math.max(256, height + dh)),
@@ -408,44 +1110,39 @@ const ImageGenEngine = (() => {
         });
         const pStr = rt.jitter > 0 ? `${cleanPrompt} [v${(seed + rt.jitter) % 991}]` : cleanPrompt;
         const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(pStr) + "?" + q.toString();
-        const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 25000);
+        const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 26000);
         const res = await fetch(url, { referrerPolicy: "no-referrer", signal: ctrl.signal });
         if (!res.ok) continue;
         let b = await res.blob();
         if (b.size < 1500) continue;
         b = await validateAndCleanBlob(b);
         return { dataUrl: await blobToDataURL(b), seed, engine: `Pollinations (${rt.model})` };
-      } catch { await sleep(300); }
+      } catch { await sleep(350); }
     }
-
-    const hr = await tryAIHorde(cleanPrompt, width, height, onProgress);
-    return { ...hr, seed };
+    throw new Error("目前免費通道忙碌，建議點右上角 ⚙️ 填入你的 Cloudflare Worker 網址即可零等待生圖");
   }
 
   return { generate };
 })();
 
 /* =====================================================================
-   🧠 AIBrain v2（真實 LLM 設計大腦：Gemini -> Groq -> Cloudflare 70B LLM -> 強化版 DM 離線解析器）
+   🧠 AIBrain v3（真正記住先前所有對話的連續設計大腦）
    ===================================================================== */
 const AIBrain = (() => {
-  /* 強健的 JSON 擷取器（過濾任何 Markdown 或前言雜訊） */
   function safeExtractJson(raw) {
     if (!raw) return null;
     const cleaned = String(raw).replace(/```json/gi, "").replace(/```/g, "").trim();
     try { return JSON.parse(cleaned); } catch {}
-    const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
-    if (start !== -1 && end > start) {
-      try { return JSON.parse(cleaned.slice(start, end + 1)); } catch {}
-    }
+    const s = cleaned.indexOf("{"), e = cleaned.lastIndexOf("}");
+    if (s !== -1 && e > s) { try { return JSON.parse(cleaned.slice(s, e + 1)); } catch {} }
     return null;
   }
 
   async function callLLMJson(systemPrompt, historyMsgs, userMessage) {
     const cfg = getConfig();
-    const recent = historyMsgs.slice(-6).map(m => ({ role: m.role === "ai" ? "assistant" : "user", content: m.text }));
+    /* 傳遞最近 16 輪完整對話歷史，讓 LLM 真正記得前面每一句 */
+    const recent = historyMsgs.slice(-16).map(m => ({ role: m.role === "ai" ? "assistant" : "user", content: m.text }));
 
-    /* 優先 1：Gemini（依序嘗試 2.5-flash 與 2.0-flash） */
     if (cfg.geminiKey) {
       const contents = [
         ...recent.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
@@ -469,7 +1166,6 @@ const AIBrain = (() => {
       }
     }
 
-    /* 優先 2：Groq Llama 3.3 70B */
     if (cfg.groqKey) {
       try {
         const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -490,7 +1186,6 @@ const AIBrain = (() => {
       } catch {}
     }
 
-    /* 優先 3：Cloudflare Worker 內建免費 70B AI 設計大腦（免 API Key！） */
     if (cfg.cfWorkerUrl) {
       try {
         const headers = { "Content-Type": "application/json" };
@@ -499,7 +1194,7 @@ const AIBrain = (() => {
           method: "POST", headers,
           body: JSON.stringify({
             mode: "chat",
-            system: systemPrompt + "\nCRITICAL: Output ONLY valid raw JSON object. Do NOT wrap in markdown or add any text outside the JSON.",
+            system: systemPrompt + "\nCRITICAL: Return ONLY a single valid JSON object. No markdown, no extra commentary.",
             messages: recent,
             prompt: userMessage
           })
@@ -507,23 +1202,19 @@ const AIBrain = (() => {
         if (res.ok) {
           const j = await res.json();
           const parsed = safeExtractJson(j?.text || "");
-          if (parsed) {
-            parsed._brainName = `Cloudflare ${(j.model || "Llama").split("/").pop()}`;
-            return parsed;
-          }
+          if (parsed) { parsed._brainName = `Cloudflare ${(j.model || "70B").split("/").pop()}`; return parsed; }
         }
       } catch (e) { console.warn("CF LLM fallback:", e); }
     }
-
     return null;
   }
 
   const COLOR_MAP = {
     "金色": "#f5c451", "金": "#f5c451", "黃色": "#fde047", "黃": "#fde047",
     "白色": "#ffffff", "白": "#ffffff", "黑色": "#111111", "黑": "#111111",
-    "紅色": "#ef4444", "紅": "#ef4444", "藍色": "#38bdf8", "藍": "#38bdf8",
-    "綠色": "#22c55e", "綠": "#22c55e", "米色": "#f4ecd8", "深綠": "#1e2d24",
-    "咖啡": "#6b4c2b", "橘色": "#fb923c", "紫色": "#a855f7", "粉紅": "#f472b6"
+    "紅色": "#ef4444", "紅": "#ef4444", "藍色": "#2563eb", "藍": "#2563eb",
+    "深藍": "#1e3a8a", "綠色": "#16a34a", "深綠": "#1e2d24",
+    "米色": "#f4ecd8", "咖啡": "#6b4c2b", "橘色": "#ea580c", "紫色": "#9333ea"
   };
   const FONT_MAP = {
     "宋體": "Noto Serif TC", "明體": "Noto Serif TC", "襯線": "Noto Serif TC",
@@ -531,302 +1222,325 @@ const AIBrain = (() => {
     "圓體": "Huninn", "粉圓": "Huninn"
   };
 
-  /* 強化版繁體中文 DM / 海報欄位萃取器（確保時間、地點、費用、亮點、聯絡資訊一個都不漏！） */
-  function extractDMFields(raw) {
-    const text = (raw || "").trim();
-    const segments = text.split(/[\n；;]+/).flatMap(line => line.split(/(?<![0-9])[，,。](?![0-9])/)).map(s => s.trim()).filter(Boolean);
+  /* 從單句文字中擷取「增量欄位」，合併到既有的 designMemory（不覆蓋原本沒提到的欄位！） */
+  function mergeIncrementalMemory(prevMem, rawText) {
+    const mem = JSON.parse(JSON.stringify(prevMem));
+    const t = (rawText || "").trim();
+    const isFreshReset = /全新一張|重做一張全新的|換個完全不同|開新海報/.test(t);
+    if (isFreshReset) {
+      mem.subject = ""; mem.styleLabel = ""; mem.styleEn = ""; mem.lighting = "";
+      mem.extraVisuals = []; mem.title = ""; mem.subtitle = ""; mem.badge = "";
+      mem.dateTime = ""; mem.location = ""; mem.fee = ""; mem.highlights = []; mem.contact = ""; mem.cta = "";
+    }
 
-    let title = "", subtitle = "", badge = "", timeStr = "", dateStr = "", locStr = "", feeStr = "", contactStr = "", ctaStr = "";
-    const highlights = [];
+    const changed = { visual: false, style: false, layout: false, dmFields: [] };
 
-    const pull = (seg, reg) => { const m = seg.match(reg); return m ? (m[1] || "").trim() : ""; };
+    /* 1. 偵測是否為 DM/海報模式（一旦進入 DM 模式就一直記住） */
+    if (/DM|dm|海報|傳單|宣傳單|文宣|邀請卡|時間|地點|地址|費用|票價|報名/.test(t)) {
+      mem.mode = "dm";
+    } else if (!mem.mode) {
+      mem.mode = "image";
+    }
 
+    /* 2. 解析文字中的風格類別 */
+    const st = extractStyleFromText(t);
+    if (st) {
+      mem.styleLabel = st.label;
+      mem.styleEn = st.en;
+      changed.style = true;
+      changed.visual = true;
+    }
+
+    /* 3. 解析光影/天氣/時間氛圍 */
+    const lightHints = extractLightingFromText(t);
+    if (lightHints.length) {
+      mem.lighting = mem.lighting ? `${mem.lighting}，${t.match(/黃昏|夕陽|夜晚|串燈|下雨|下雪|清晨|櫻花/g)?.join("、") || ""}` : (t.match(/黃昏|夕陽|夜晚|串燈|下雨|下雪|清晨|櫻花/g)?.join("、") || "");
+      changed.visual = true;
+    }
+
+    /* 4. 逐段拆解 DM 文案欄位（保留舊記憶，只更新本次提到或補充的欄位） */
+    const segments = t.split(/[\n；;]+/).flatMap(l => l.split(/(?<![0-9])[，,。](?![0-9])/)).map(s => s.trim()).filter(Boolean);
     for (const seg of segments) {
-      if (!title && /^(?:主標|主標題|標題|活動名稱|主題|名稱)[：:\s]/.test(seg)) {
-        title = seg.replace(/^(?:主標|主標題|標題|活動名稱|主題|名稱)[：:\s]+/, "").replace(/^[「『"']|[」』"']$/g, "").trim();
-        continue;
+      if (/^(?:主標|主標題|標題|活動名稱|主題)(?:改成|改為|換成|設為|是)?[：:\s]/.test(seg)) {
+        mem.title = seg.replace(/^(?:主標|主標題|標題|活動名稱|主題)(?:改成|改為|換成|設為|是)?[：:\s]+/, "").replace(/^[「『"']|[」』"']$/g, "").trim();
+        changed.layout = true; changed.dmFields.push(`主標「${mem.title}」`); continue;
       }
-      if (!subtitle && /^(?:副標|副標題|標語|slogan|口號)[：:\s]/i.test(seg)) {
-        subtitle = seg.replace(/^(?:副標|副標題|標語|slogan|口號)[：:\s]+/i, "").trim();
-        continue;
+      if (/^(?:副標|副標題|標語|口號)(?:改成|改為|換成|設為|是)?[：:\s]/.test(seg)) {
+        mem.subtitle = seg.replace(/^(?:副標|副標題|標語|口號)(?:改成|改為|換成|設為|是)?[：:\s]+/, "").trim();
+        changed.layout = true; changed.dmFields.push(`副標「${mem.subtitle}」`); continue;
       }
-      if (/^(?:活動)?(?:時間|日期|日期時間)[：:\s]/.test(seg)) {
-        const val = seg.replace(/^(?:活動)?(?:時間|日期|日期時間)[：:\s]+/, "").trim();
-        timeStr = timeStr ? `${timeStr} ${val}` : val;
-        continue;
+      if (/^(?:活動)?(?:時間|日期|日期時間)(?:改成|改為|換成|設為|是)?[：:\s]?/.test(seg) && (/[：:\d月日週天點]/.test(seg))) {
+        const val = seg.replace(/^(?:活動)?(?:時間|日期|日期時間)(?:改成|改為|換成|設為|是)?[：:\s]*/, "").trim();
+        if (val) { mem.dateTime = val; changed.layout = true; changed.dmFields.push(`時間「${val}」`); continue; }
       }
-      if (/^(?:活動)?(?:地點|地址|場所|位置|會場)[：:\s]/.test(seg)) {
-        locStr = seg.replace(/^(?:活動)?(?:地點|地址|場所|位置|會場)[：:\s]+/, "").trim();
-        continue;
+      if (/^(?:活動)?(?:地點|地址|會場)(?:改成|改為|改在|換成|在|是)?[：:\s]?/.test(seg)) {
+        const val = seg.replace(/^(?:活動)?(?:地點|地址|會場)(?:改成|改為|改在|換成|在|是)?[：:\s]*/, "").trim();
+        if (val) { mem.location = val; changed.layout = true; changed.dmFields.push(`地點「${val}」`); continue; }
       }
-      if (/^(?:費用|票價|價格|報名費|門票|收費)[：:\s]/.test(seg)) {
-        feeStr = seg.replace(/^(?:費用|票價|價格|報名費|門票|收費)[：:\s]+/, "").trim();
-        continue;
+      if (/^(?:費用|票價|價格|門票|報名費)(?:改成|改為|換成|是)?[：:\s]?/.test(seg)) {
+        const val = seg.replace(/^(?:費用|票價|價格|門票|報名費)(?:改成|改為|換成|是)?[：:\s]*/, "").trim();
+        if (val) { mem.fee = val; changed.layout = true; changed.dmFields.push(`費用「${val}」`); continue; }
       }
-      if (/^(?:報名|聯絡|電話|主辦|協辦|洽詢|LINE|對象)[：:\s]/i.test(seg)) {
-        contactStr = contactStr ? `${contactStr} · ${seg}` : seg;
-        continue;
-      }
-      if (/^(?:亮點|內容|活動內容|特色|優惠|項目)[：:\s]/.test(seg)) {
-        highlights.push(seg.replace(/^(?:亮點|內容|活動內容|特色|優惠|項目)[：:\s]+/, "").trim());
-        continue;
+      if (/^(?:報名|聯絡|電話|主辦|洽詢|LINE|對象)[：:\s]/i.test(seg)) {
+        mem.contact = seg; changed.layout = true; changed.dmFields.push(seg); continue;
       }
 
-      /* 行內自然語句自動偵測（例如：「12/24晚上7點」、「在台中市民廣場」、「免費入場」、「有交換禮物和樂團」） */
-      const dtM = seg.match(/(?:(?:\d{4}[\/\-年])?\d{1,2}[\/月]\d{1,2}日?(?:\s*\([一二三四五六日天]\))?[^，,。\n]*)|(?:(?:每週|本週|下週|週|星期)[一二三四五六日天][^，,。\n]*)|(?:(?:上午|下午|晚上|中午)\s*\d{1,2}[:：點]\d{0,2}[^，,。\n]*)/);
-      if (dtM && !timeStr) { timeStr = dtM[0].trim(); }
+      /* 行內自動偵測時間、地點、費用、亮點 */
+      const dtM = seg.match(/(?:\d{4}[\/\-年])?\d{1,2}[\/月]\d{1,2}日?(?:\s*\([一二三四五六日天]\))?(?:\s*(?:上午|下午|晚上|中午)?\s*\d{1,2}[:：點]\d{0,2}(?:[-~～至]\d{1,2}[:：點]\d{0,2})?)?/);
+      if (dtM) { mem.dateTime = dtM[0].trim(); changed.layout = true; changed.dmFields.push(`時間「${mem.dateTime}」`); }
 
-      const locM = pull(seg, /(?:地點[在是為：:\s]?|地址[在是為：:\s]?|在|於)([\u4e00-\u9fffA-Za-z0-9\-樓號館區市縣路街段巷弄]{2,22})/);
-      if (locM && !locStr && !/^(?:畫面|背景|上面|下面|左邊|右邊|中間|這裡|那裡|空中|天上|飛機)/.test(locM)) {
-        locStr = locM.replace(/(?:舉行|舉辦|開跑|登場|見)$/, "");
+      const locM = seg.match(/(?:在|於)([\u4e00-\u9fffA-Za-z0-9\-樓號館區市縣路街段巷弄]{2,20})/);
+      if (locM && !/^(?:畫面|背景|上面|下面|左邊|右邊|中間|空中|天上|飛機|文字|圖片)/.test(locM[1])) {
+        const lv = locM[1].replace(/(?:舉行|舉辦|開跑|登場|見)$/, "");
+        if (lv.length >= 2) { mem.location = lv; changed.layout = true; changed.dmFields.push(`地點「${lv}」`); }
       }
 
-      if (/免費入場|免費參加|自由入場|免報名費/.test(seg) && !feeStr) feeStr = seg.match(/免費入場|免費參加|自由入場|免報名費/)[0];
-      else if (/\d+\s*元|\$\s*\d+/.test(seg) && !feeStr) feeStr = seg.match(/(?:每人|門票|費用|特價|優惠價)?\s*\$?\d+\s*元?/)[0];
+      if (/免費入場|免費參加|自由入場|免報名費/.test(seg)) {
+        mem.fee = seg.match(/免費入場|免費參加|自由入場|免報名費/)[0];
+        changed.layout = true; changed.dmFields.push(`費用「${mem.fee}」`);
+      } else if (/\d+\s*元|\$\s*\d+/.test(seg)) {
+        mem.fee = seg.match(/(?:每人|門票|費用|特價|優惠價)?\s*\$?\d+\s*元?/)[0];
+        changed.layout = true; changed.dmFields.push(`費用「${mem.fee}」`);
+      }
 
       if (/^(?:有|包含|提供|現場有|活動有)/.test(seg)) {
-        highlights.push(seg.replace(/^(?:有|包含|提供|現場有|活動有)/, "").trim());
+        const hl = seg.replace(/^(?:有|包含|提供|現場有|活動有)/, "").trim();
+        if (hl && !mem.highlights.includes(hl)) { mem.highlights.push(hl); changed.layout = true; changed.dmFields.push(`亮點「${hl}」`); }
       }
     }
 
-    if (!title) {
-      const m1 = text.match(/(?:做一張|設計一張?|幫我做|製作|畫一張)?(?:關於)?「?([\u4e00-\u9fffA-Za-z0-9\s]{2,18}?)」?(?:的)?(?:DM|dm|海報|宣傳單|傳單|文宣|邀請卡|封面)/);
+    /* 5. 若還沒有主題/標題，從第一輪語句自動萃取 */
+    if (!mem.title && mem.mode === "dm") {
+      const m1 = t.match(/(?:做一張|設計一張?|幫我做|製作|畫一張)?(?:關於)?「?([\u4e00-\u9fffA-Za-z0-9\s]{2,16}?)」?(?:的)?(?:DM|dm|海報|宣傳單|傳單|文宣|邀請卡|封面)/);
       if (m1 && m1[1].trim().length >= 2) {
-        title = m1[1].replace(/^(?:一張|一個|給我|幫我|關於|的)+/, "").trim();
+        mem.title = m1[1].replace(/^(?:一張|一個|給我|幫我|關於|的)+/, "").trim();
       } else {
-        const firstClean = stripCopywritingMetadata(segments[0] || text);
-        title = (firstClean || segments[0] || "精選活動").slice(0, 14).trim();
+        const clean = sanitizeToPureSceneZh(segments[0] || t);
+        mem.title = (clean || "活動主題").slice(0, 12).trim();
+      }
+      changed.layout = true;
+    }
+
+    /* 6. 累積視覺場景與修改細節（而非覆蓋遺忘） */
+    const pureVisual = sanitizeToPureSceneZh(t);
+    const isOnlyStyleOrLayout = /^(?:標題|主標|副標|內文|時間|地點|地址|費用|字|放大|縮小|往上|往下|左移|右移|置中|換成|改成|不要|刪除|加.*SVG|加.*徽章)/.test(t) && !/背景|底圖|畫面|加上|人物|攤位|景|物|天空|樹|花|貓|狗|飛機|建築|重畫/.test(t);
+
+    if (!mem.subject && pureVisual) {
+      mem.subject = pureVisual;
+      changed.visual = true;
+    } else if (pureVisual && !isOnlyStyleOrLayout && (!changed.style || pureVisual.length > (st?.label?.length || 0) + 2)) {
+      if (!mem.extraVisuals.includes(pureVisual) && pureVisual !== mem.subject) {
+        mem.extraVisuals.push(pureVisual);
+        if (mem.extraVisuals.length > 6) mem.extraVisuals.shift();
+        changed.visual = true;
       }
     }
 
-    if (!subtitle) {
-      subtitle = highlights.length ? highlights.join(" · ").slice(0, 26) : "誠摯邀請 · 精彩登場";
-    }
-    if (!badge) {
-      if (/聖誕|耶誕/.test(text)) badge = "🎄 聖誕特別企劃";
-      else if (/特賣|優惠|折扣|促銷|週年慶/.test(text)) badge = "🔥 限時優惠特輯";
-      else if (/市集|園遊會/.test(text)) badge = "🎪 週末風格市集";
-      else if (/講座|課程|工作坊/.test(text)) badge = "✨ 專題講座 / 課程";
-      else if (/音樂|演唱/.test(text)) badge = "🎵 LIVE 音樂盛會";
-      else badge = "✦ SPECIAL EVENT";
-    }
-
-    const infoLines = [];
-    if (dateStr || timeStr) infoLines.push(`📅 時間：${[dateStr, timeStr].filter(Boolean).join(" ")}`);
-    if (locStr) infoLines.push(`📍 地點：${locStr}`);
-    if (feeStr) infoLines.push(`🎫 費用：${feeStr}`);
-    if (highlights.length && subtitle !== highlights.join(" · ").slice(0, 26)) infoLines.push(`✨ 亮點：${highlights.join("、")}`);
-    if (contactStr) infoLines.push(`📌 ${contactStr}`);
-    if (!infoLines.length) infoLines.push("📅 時間與地點可直接在對話中補充修改");
-
-    ctaStr = /免費/.test(feeStr || text) ? "免費入場 · 歡迎攜伴參加" : /特賣|優惠|折扣/.test(text) ? "限時優惠 · 把握機會" : "立即報名 · 誠摯邀請";
-
-    return { title, subtitle, badge, infoLines, ctaStr, hasExplicitDetails: !!(timeStr || locStr || feeStr || contactStr || highlights.length) };
-  }
-
-  /* 確保 LLM 輸出如果漏掉使用者明明有寫的時間/地點，由程式強制補回（雙重保險） */
-  function enforceNoMissingDMDetails(plan, userText, isNewDM) {
-    if (!plan || !isNewDM) return plan;
-    const extracted = extractDMFields(userText);
-    if (!extracted.hasExplicitDetails) return plan;
-
-    const ops = Array.isArray(plan.layout_ops) ? plan.layout_ops : [];
-    const serialized = JSON.stringify(ops);
-    const missingLines = extracted.infoLines.filter(line => {
-      const coreVal = line.replace(/^[^：:]+[：:]\s*/, "").trim();
-      return coreVal.length >= 2 && !serialized.includes(coreVal.slice(0, Math.min(5, coreVal.length)));
-    });
-
-    if (missingLines.length > 0) {
-      const existingCard = ops.find(o => o.op === "add_info_card");
-      if (existingCard && Array.isArray(existingCard.lines)) {
-        existingCard.lines.push(...missingLines);
-      } else {
-        ops.push({
-          op: "add_info_card",
-          lines: extracted.infoLines,
-          y: 0.82,
-          theme: "dark"
-        });
+    /* 7. 自動補齊 DM 預設副標與標籤（不覆蓋既有值） */
+    if (mem.mode === "dm") {
+      if (!mem.badge) {
+        if (/聖誕|耶誕/.test(mem.subject + t)) mem.badge = "🎄 聖誕特別企劃";
+        else if (/市集|園遊會/.test(mem.subject + t)) mem.badge = "🎪 風格週末市集";
+        else if (/音樂|演唱/.test(mem.subject + t)) mem.badge = "🎵 LIVE 音樂盛會";
+        else if (/講座|課程|工作坊/.test(mem.subject + t)) mem.badge = "✨ 專題工作坊";
+        else mem.badge = "✦ SPECIAL EVENT";
       }
-      plan.layout_ops = ops;
+      if (!mem.subtitle && mem.highlights.length) mem.subtitle = mem.highlights.join(" · ").slice(0, 24);
+      if (!mem.cta) mem.cta = /免費/.test(mem.fee || "") ? "免費入場 · 歡迎攜伴參加" : "誠摯邀請 · 歡迎參加";
     }
-    return plan;
+
+    return { memory: mem, changed, isFreshReset };
   }
 
-  async function handlePosterChat(userText, canvasState, historyMsgs, styleHint) {
+  function buildInfoLinesFromMemory(mem) {
+    const lines = [];
+    if (mem.dateTime) lines.push(`📅 時間：${mem.dateTime}`);
+    if (mem.location) lines.push(`📍 地點：${mem.location}`);
+    if (mem.fee) lines.push(`🎫 費用：${mem.fee}`);
+    if (mem.highlights?.length) lines.push(`✨ 亮點：${mem.highlights.join("、")}`);
+    if (mem.contact) lines.push(`📌 ${mem.contact}`);
+    return lines;
+  }
+
+  async function handlePosterChat(userText, canvasState, memory, historyMsgs) {
     const t = userText.trim();
-    const isEmpty = !canvasState.hasBgImage && canvasState.texts.length === 0;
-    const isDMIntent = /DM|dm|海報|傳單|宣傳單|文宣|邀請卡|活動|晚會|市集|講座|課程|促銷|特賣|比賽|時間[：:]|地點[：:]|地址[：:]|費用[：:]|日期[：:]/.test(t);
+    const { memory: nextMem, changed, isFreshReset } = mergeIncrementalMemory(memory, t);
+    const isFirstGen = !canvasState.hasBgImage || isFreshReset;
 
-    const sys = `你是頂級繁體中文平面設計師與視覺總監（專精活動 DM、海報、文宣與社群圖）。
-你必須仔細閱讀使用者的所有資訊，並根據「目前畫布狀態」輸出嚴格 JSON 指揮畫布。
-目前畫布狀態：${JSON.stringify(canvasState)}
+    /* 呼叫真實 70B / Gemini 大腦（帶入完整累積記憶 + 16 輪對話歷史） */
+    const sys = `你是頂級繁體中文平面設計師與插畫藝術總監。
+【重要：你必須記住並延續整個對話的所有設計記憶，絕對不要把使用者的補充修改當成全新作品而遺忘之前的風格、主題或文字！】
 
-【絕對遵守的設計規則】
-1. 絕對不能遺漏使用者提供的任何關鍵資訊！只要使用者提到「日期、時間、地點、地址、費用、活動內容/亮點、報名方式、電話」，務必原封不動全部放進 add_info_card 的 lines 陣列裡（加上合適圖示如 📅 📍 🎫 ✨ 📞）。
-2. 文案與生圖完全分離：image_prompt_en 只能寫純英文視覺場景與美術光影，絕對禁止把日期、地址、中文標題寫進 image_prompt_en！必須加上 "vertical poster background with clean uncluttered space at top 25% and bottom 30% for typography, NO text, NO letters, NO words"。
-3. 區分「做 DM/海報」vs「純畫一張圖」：
-   - 若使用者要製作 DM / 海報 / 傳單 / 活動文宣：image_action 設為 "generate"、clear_layout 設為 true，並且在 layout_ops 完整配置：add_scrim（上下漸層確保文字清楚）、add_pill（頂部小標籤）、add_text（主標 title + 副標 subtitle）、add_svg（分隔線或裝飾）、add_info_card（底部結構化時間/地點/亮點資訊卡）、add_pill（底部行動呼籲 CTA）。
-   - 若使用者只是要畫一張純圖片（例如「一隻柴犬在公園跑」，沒有活動資訊也沒提海報/DM）：image_action 設為 "generate"、clear_layout 設為 true、layout_ops 設為 []（不要亂加文字！）。
-4. 對話修改原則：
-   - 若使用者只要求改文字（改時間、改地點、改標題、放大、換色、換字型、移位、加 SVG 裝飾）：image_action 務必設為 "none"！只透過 update_text / update_info_card / add_svg 精準修改，絕對不要重畫底圖。
-   - 若使用者要求改背景或畫面（例如「背景改下雪」、「加一點串燈」）：image_action 設為 "refine"、clear_layout 設為 false、keep_seed 設為 true，並以 "Keep exact subject and composition; ONLY modify: ..." 開頭寫 image_prompt_en。
+目前已累積的設計記憶 JSON：${JSON.stringify(nextMem)}
+目前畫布上的元素 JSON：${JSON.stringify(canvasState)}
 
-【可用 JSON 格式與操作指令】
+【絕對禁止事項（極重要）】
+- image_prompt_en 絕對禁止出現 poster, flyer, DM, banner, typography, title, text, words, letters, date, time, 12/20, "make a" 等任何會讓繪圖模型在畫面上亂印假字的詞彙！
+- image_prompt_en 必須是一段純淨的「風景／場景／插畫美術描述」，並且完整融合「原本記憶的主題＋風格＋光影＋本次新增的畫面修改」。最後加上 "full-bleed scenic artwork, calm airy open space at upper and lower margins, pure scenery with no signs or written markings"。
+
+【設計規則】
+1. 風格由使用者在對話中決定，已記錄在記憶中；若使用者說「改成 XX 風」，只換風格詞並保留原本所有場景元素與所有 DM 文字。
+2. 若使用者只是補充或修改文字（例如「地點改在勤美」、「加上免費入場」、「標題放大換深藍」、「不要副標」），image_action 務必設為 "none"，只更新 layout_ops，絕不重畫底圖！
+3. 若使用者要求修改畫面（例如「加上夕陽」、「多一隻柴犬」、「換成吉卜力風」），image_action 設為 "refine"，clear_layout 為 false（保留所有文字與排版）。
+4. 若為首次建立 DM（或使用者要求重做全新 DM），image_action 設為 "generate"、clear_layout 為 true，並使用 sync_dm_layout: true 讓系統以自適應亮度完美排版所有記憶中的主標、副標、時間、地點、費用與亮點。
+
+輸出嚴格 JSON：
 {
-  "reply": "用專業且簡潔的繁體中文告訴使用者你放上了哪些資訊與設計調整",
+  "reply": "用自然精簡的繁體中文回覆你記住了哪些條件、這次改了什麼",
+  "memory_patch": {
+    "subject": "保留或更新中文純場景主體",
+    "styleLabel": "保留或更新中文風格名稱",
+    "lighting": "保留或更新光影氛圍",
+    "title": "保留或更新主標",
+    "subtitle": "保留或更新副標（若使用者說不要副標則設為空字串）",
+    "dateTime": "保留或更新時間日期",
+    "location": "保留或更新地點",
+    "fee": "保留或更新費用",
+    "cta": "保留或更新底部行動呼籲"
+  },
   "image_action": "none" | "generate" | "refine",
-  "image_prompt_en": "英文視覺指令（若 image_action 為 none 則留空）",
+  "image_prompt_en": "純淨無字英文場景描述（image_action 為 none 時留空）",
   "keep_seed": true 或 false,
-  "clear_layout": true 或 false,
+  "sync_dm_layout": true 或 false,
   "layout_ops": [
-    {"op":"add_scrim","position":"top_bottom","color":"#0a0d16","strength":0.78},
-    {"op":"add_frame","style":"border"},
-    {"op":"add_pill","role":"badge","text":"🎄 特別企劃","x":0.5,"y":0.09,"bgColor":"#f5c451","textColor":"#111111"},
-    {"op":"add_text","role":"title","text":"主標題","x":0.5,"y":0.18,"fontSize":68,"color":"#ffffff","fontFamily":"Noto Serif TC","stroke":"#000000","strokeWidth":4},
-    {"op":"add_svg","name":"分隔線","preset":"divider","x":0.5,"y":0.25,"widthRatio":0.52,"primary":"#f5c451","stroke":"#111111"},
-    {"op":"add_text","role":"subtitle","text":"副標題或活動亮點","x":0.5,"y":0.30,"fontSize":28,"color":"#f5c451","fontFamily":"Noto Sans TC","stroke":"#000000","strokeWidth":2},
-    {"op":"add_info_card","lines":["📅 時間：...","📍 地點：...","🎫 費用：..."],"y":0.80,"theme":"dark","accentColor":"#f5c451"},
-    {"op":"add_pill","role":"cta","text":"免費入場 · 歡迎參加","x":0.5,"y":0.93,"bgColor":"#ef4444","textColor":"#ffffff"},
-    {"op":"update_text","target":"title|subtitle|info|badge|cta|all","text":"選填新字","replaceFrom":"選填舊詞","replaceTo":"選填新詞","fontSizeDelta":12,"color":"#f5c451","fontFamily":"Noto Serif TC","dx":0,"dy":-40,"x":0.5,"y":0.8},
-    {"op":"delete_object","target":"title|subtitle|info|badge|cta|frame"}
+    // 針對微調使用：
+    // {"op":"update_text","target":"title|subtitle|info|badge|cta|all","text":"選填","fontSizeDelta":14,"color":"#1e3a8a","fontFamily":"Noto Serif TC","dx":0,"dy":-40}
+    // {"op":"add_svg","name":"復古徽章","preset":"badge","x":0.82,"y":0.14,"widthRatio":0.22,"primary":"#f5c451","stroke":"#1e2d24"}
+    // {"op":"delete_object","target":"subtitle|badge|cta|frame"}
   ]
 }`;
 
-    const llmRes = await callLLMJson(sys, historyMsgs, userText);
+    const llmRes = await callLLMJson(sys, historyMsgs, t);
     if (llmRes && llmRes.reply) {
-      const isNewDM = llmRes.image_action === "generate" && isDMIntent;
-      return enforceNoMissingDMDetails(llmRes, userText, isNewDM);
+      /* 將 LLM 回傳的 memory_patch 合併進設計記憶（不遺失舊資料） */
+      if (llmRes.memory_patch && typeof llmRes.memory_patch === "object") {
+        Object.entries(llmRes.memory_patch).forEach(([k, v]) => {
+          if (v !== null && v !== undefined) nextMem[k] = v;
+        });
+      }
+      if (llmRes.image_prompt_en) {
+        llmRes.image_prompt_en = scrubDangerousTextTokensEn(llmRes.image_prompt_en);
+      }
+      llmRes.updatedMemory = nextMem;
+      return llmRes;
     }
 
-    /* ============ 強化版離線智慧設計引擎（即使沒有任何 LLM 依然精準出 DM 與時間地點） ============ */
+    /* ============ 本機連續記憶設計大腦（無需金鑰也完整記住每一輪對話） ============ */
     const ops = [], notes = [];
     let pickedColor = "#f5c451";
     for (const [k, hex] of Object.entries(COLOR_MAP)) if (t.includes(k)) { pickedColor = hex; break; }
 
-    /* 1. SVG 向量裝飾請求 */
+    /* 1. SVG 向量裝飾 */
     const svgMap = [
-      [/捲軸|緞帶|橫幅/, "ribbon", "標題捲軸", 0.5, 0.22, 0.72],
-      [/徽章|印章|獎章/, "badge", "復古徽章", 0.82, 0.14, 0.24],
-      [/分隔線|分割線/, "divider", "古典分隔線", 0.5, 0.30, 0.58],
+      [/捲軸|緞帶|橫幅/, "ribbon", "標題捲軸", 0.5, 0.22, 0.68],
+      [/徽章|印章|獎章/, "badge", "復古徽章", 0.82, 0.14, 0.22],
+      [/分隔線|分割線/, "divider", "古典分隔線", 0.5, 0.28, 0.52],
       [/花紋框|四角框|雕花/, "corners", "四角雕花框", 0.5, 0.5, 0.92],
-      [/帳篷|市集圖示/, "tent", "市集帳篷", 0.5, 0.72, 0.28],
-      [/橄欖枝|花環|桂冠/, "olive", "橄欖枝環", 0.5, 0.5, 0.42],
-      [/星徽|促銷|爆炸/, "starburst", "促銷星徽", 0.82, 0.18, 0.24],
-      [/羅盤|指南針/, "compass", "古典羅盤", 0.82, 0.82, 0.22],
-      [/對話框|氣泡/, "bubble", "對話氣泡", 0.5, 0.5, 0.38]
+      [/帳篷|市集圖示/, "tent", "市集帳篷", 0.5, 0.72, 0.26],
+      [/橄欖枝|花環|桂冠/, "olive", "橄欖枝環", 0.5, 0.5, 0.40],
+      [/星徽|促銷|爆炸/, "starburst", "促銷星徽", 0.82, 0.16, 0.22],
+      [/羅盤|指南針/, "compass", "古典羅盤", 0.82, 0.82, 0.20],
+      [/對話框|氣泡/, "bubble", "對話氣泡", 0.5, 0.5, 0.36]
     ];
     for (const [reg, preset, label, x, y, wr] of svgMap) {
       if (reg.test(t) && /加|放|畫|要|來個|SVG|圖示|裝飾/.test(t)) {
         ops.push({ op: "add_svg", name: label, preset, x, y, widthRatio: wr, primary: pickedColor, stroke: "#1e2d24" });
-        notes.push(`加入向量裝飾「${label}」`);
+        notes.push(`加入「${label}」SVG`);
       }
     }
 
-    /* 2. 全新 DM / 海報生成（強制萃取所有時間、地點、費用、亮點！） */
-    const asksNewDM = isDMIntent && (isEmpty || /重做|新海報|新DM|做一張|設計一張|幫我做|幫我設計|製作/.test(t));
-    if (asksNewDM) {
-      const dm = extractDMFields(t);
-      const isWarmLight = /復古|羊皮紙|水彩|文青|手繪/.test(t);
-      const accent = /聖誕|特賣|促銷/.test(t) ? "#ef4444" : "#f5c451";
-      const enPrompt = await compileAccurateVisualPrompt(t, styleHint, true);
+    /* 2. 刪除元素指令 */
+    if (/不要副標|刪掉?副標|移除副標/.test(t)) { nextMem.subtitle = ""; ops.push({ op: "delete_object", target: "subtitle" }); notes.push("移除副標題"); }
+    if (/不要外框|刪掉?外框|移除邊框/.test(t)) { ops.push({ op: "delete_object", target: "frame" }); notes.push("移除外框"); }
+    if (/不要標籤|刪掉?標籤/.test(t)) { nextMem.badge = ""; ops.push({ op: "delete_object", target: "badge" }); notes.push("移除頂部標籤"); }
+
+    /* 3. 字體/顏色/大小/位置微調 */
+    const wantsStyleAdjust = !isFirstGen && /放大|縮小|大一點|小一點|往上|往下|左移|右移|置中|宋體|黑體|楷體|圓體|金色|白色|黑色|深藍|紅色|綠色|深綠|咖啡|橘色/.test(t) && !/背景|底圖|畫風|風格/.test(t);
+    if (wantsStyleAdjust) {
+      const target = /副標/.test(t) ? "subtitle" : /資訊|時間|地點/.test(t) ? "info" : /全部|所有字/.test(t) ? "all" : "title";
+      const upd = { op: "update_text", target };
+      let hasUpd = false;
+      if (/放大|大一點|變大/.test(t)) { upd.fontSizeDelta = 14; hasUpd = true; notes.push("放大字級"); }
+      if (/縮小|小一點|變小/.test(t)) { upd.fontSizeDelta = -12; hasUpd = true; notes.push("縮小字級"); }
+      if (/往上|上移/.test(t)) { upd.dy = -45; hasUpd = true; notes.push("往上移動"); }
+      if (/往下|下移/.test(t)) { upd.dy = 45; hasUpd = true; notes.push("往下移動"); }
+      if (/往左|左移/.test(t)) { upd.dx = -45; hasUpd = true; notes.push("往左移動"); }
+      if (/往右|右移/.test(t)) { upd.dx = 45; hasUpd = true; notes.push("往右移動"); }
+      if (/置中/.test(t)) { upd.x = 0.5; upd.align = "center"; hasUpd = true; notes.push("置中對齊"); }
+      for (const [k, hex] of Object.entries(COLOR_MAP)) if (t.includes(k)) { upd.color = hex; hasUpd = true; notes.push(`換成${k}`); break; }
+      for (const [k, font] of Object.entries(FONT_MAP)) if (t.includes(k)) { upd.fontFamily = font; hasUpd = true; notes.push(`換成${k}`); break; }
+      if (hasUpd) ops.push(upd);
+    }
+
+    /* 4. 決定要「首次生圖」、「延續記憶重繪底圖」或「只更新排版不重畫底圖」 */
+    if (isFirstGen || changed.visual || changed.style) {
+      const enPrompt = await compilePureSceneFromMemory(nextMem, nextMem.mode === "dm");
+      const infoSummary = buildInfoLinesFromMemory(nextMem);
+      const actionType = isFirstGen ? "generate" : "refine";
+      const replyLines = [];
+      if (isFirstGen) {
+        replyLines.push(`已記住你的設定並開始製作${nextMem.mode === "dm" ? `「${nextMem.title}」海報/DM` : "視覺圖片"}（風格：${nextMem.styleLabel || "自動質感插畫"}）。`);
+      } else {
+        replyLines.push(`已延續先前記憶（主題：${nextMem.subject || nextMem.title}、風格：${nextMem.styleLabel || "預設"}），針對你的新指令更新底圖，原本的文字與排版都會保留。`);
+      }
+      if (infoSummary.length && nextMem.mode === "dm") replyLines.push(`已排入資訊：${infoSummary.join(" / ")}`);
 
       return {
-        _brainName: "本機智慧 DM 引擎",
-        reply: `已為你生成「${dm.title}」完整 DM！\n• 主標：${dm.title}（副標：${dm.subtitle}）\n• 資訊卡已放上：${dm.infoLines.join(" / ")}\n若想修改文字、時間地點或背景氛圍，直接用對話告訴我就行。`,
-        image_action: "generate",
+        _brainName: "本機連續記憶大腦",
+        reply: replyLines.join("\n"),
+        updatedMemory: nextMem,
+        image_action: actionType,
         image_prompt_en: enPrompt,
-        keep_seed: false,
-        clear_layout: true,
-        layout_ops: [
-          { op: "add_scrim", position: "top_bottom", color: isWarmLight ? "#1a1410" : "#0b0f1a", strength: 0.76 },
-          { op: "add_frame", style: "border" },
-          { op: "add_pill", role: "badge", text: dm.badge, x: 0.5, y: 0.085, bgColor: accent, textColor: accent === "#f5c451" ? "#111111" : "#ffffff" },
-          { op: "add_text", role: "title", text: dm.title, x: 0.5, y: 0.175, fontSize: dm.title.length > 8 ? 54 : 68, color: "#ffffff", fontFamily: "Noto Serif TC", stroke: "#0a0a0a", strokeWidth: 4 },
-          { op: "add_svg", name: "分隔線", preset: "divider", x: 0.5, y: 0.245, widthRatio: 0.54, primary: "#f5c451", stroke: "#111111" },
-          { op: "add_text", role: "subtitle", text: dm.subtitle, x: 0.5, y: 0.295, fontSize: 27, color: "#fde68a", fontFamily: "Noto Sans TC", stroke: "#000000", strokeWidth: 2 },
-          { op: "add_info_card", lines: dm.infoLines, y: 0.79, theme: "dark", accentColor: "#f5c451" },
-          { op: "add_pill", role: "cta", text: dm.ctaStr, x: 0.5, y: 0.925, bgColor: accent, textColor: accent === "#f5c451" ? "#111111" : "#ffffff" },
-          ...ops
-        ]
+        keep_seed: !isFirstGen && !changed.style,
+        sync_dm_layout: nextMem.mode === "dm" && (isFirstGen || changed.dmFields.length > 0),
+        layout_ops: ops
       };
     }
 
-    /* 3. 修改現有畫布的文字／時間／地點／排版（不重畫底圖） */
-    const asksEditInfo = !isEmpty && (/標題|主標|副標|內文|時間|地點|地址|費用|價格|資訊|字|放大|縮小|往上|往下|左移|右移|置中|外框|羊皮紙|宋體|黑體|楷體|圓體|刪除/.test(t));
-    if (asksEditInfo) {
-      /* 若使用者說「時間改成 XXX」或「地點改在 YYY」，精準更新資訊卡！ */
-      const newTimeM = t.match(/(?:時間|日期)(?:改成|改為|換成|設為|是)?[：:\s]*([^，,。\n]+)/);
-      const newLocM = t.match(/(?:地點|地址)(?:改成|改為|改在|換成|在)?[：:\s]*([^，,。\n]+)/);
-      const newFeeM = t.match(/(?:費用|票價|價格)(?:改成|改為|換成)?[：:\s]*([^，,。\n]+)/);
-      if (newTimeM) { ops.push({ op: "update_info_line", prefix: "📅 時間：", value: newTimeM[1].trim() }); notes.push(`更新時間為「${newTimeM[1].trim()}」`); }
-      if (newLocM) { ops.push({ op: "update_info_line", prefix: "📍 地點：", value: newLocM[1].trim() }); notes.push(`更新地點為「${newLocM[1].trim()}」`); }
-      if (newFeeM) { ops.push({ op: "update_info_line", prefix: "🎫 費用：", value: newFeeM[1].trim() }); notes.push(`更新費用為「${newFeeM[1].trim()}」`); }
-
-      const target = /副標/.test(t) ? "subtitle" : /資訊|時間|地點/.test(t) ? "info" : /全部|所有字/.test(t) ? "all" : "title";
-      const upd = { op: "update_text", target };
-      let changed = false;
-      const renameM = t.match(/(?:標題|主標|副標|文字)(?:改成|改名|換成|寫)[：:「"]?([^，,。\n」"]+)[」"]?/);
-      if (renameM) { upd.text = renameM[1].trim(); changed = true; notes.push(`文字改為「${upd.text}」`); }
-      if (/放大|大一點|變大/.test(t)) { upd.fontSizeDelta = 14; changed = true; notes.push("放大字級"); }
-      if (/縮小|小一點|變小/.test(t)) { upd.fontSizeDelta = -12; changed = true; notes.push("縮小字級"); }
-      if (/往上|上移/.test(t)) { upd.dy = -50; changed = true; notes.push("往上移動"); }
-      if (/往下|下移/.test(t)) { upd.dy = 50; changed = true; notes.push("往下移動"); }
-      if (/往左|左移/.test(t)) { upd.dx = -50; changed = true; notes.push("往左移動"); }
-      if (/往右|右移/.test(t)) { upd.dx = 50; changed = true; notes.push("往右移動"); }
-      if (/置中/.test(t)) { upd.x = 0.5; upd.align = "center"; changed = true; notes.push("水平置中"); }
-      for (const [k, hex] of Object.entries(COLOR_MAP)) if (t.includes(k)) { upd.color = hex; changed = true; notes.push(`換成${k}`); break; }
-      for (const [k, font] of Object.entries(FONT_MAP)) if (t.includes(k)) { upd.fontFamily = font; changed = true; notes.push(`切換為${k}`); break; }
-      if (changed) ops.push(upd);
-      if (/外框|邊框/.test(t)) { ops.push({ op: "add_frame", style: "border" }); notes.push("加上外框"); }
-      if (/羊皮紙/.test(t)) { ops.push({ op: "add_frame", style: "parchment" }); notes.push("切換羊皮紙紋"); }
-
-      if (ops.length > 0 && !/背景|底圖|重畫/.test(t)) {
-        return {
-          _brainName: "本機智慧 DM 引擎",
-          reply: `已完成修改：${notes.join("、")}（保留原底圖不重畫）。`,
-          image_action: "none",
-          layout_ops: ops
-        };
-      }
-    }
-
-    /* 4. 純生圖或對話修改底圖 */
-    const modEn = await fastTranslateEn(t);
-    const refinePrompt = !isEmpty && canvasState.lastBgPromptEn
-      ? `Keep exact subject, pose, and composition; ONLY modify: ${modEn}. Base scene: ${canvasState.lastBgPromptEn}`
-      : await compileAccurateVisualPrompt(t, styleHint, false);
-
+    /* 只改文字/時間/地點/排版，0.1 秒生效不重畫底圖 */
+    const allNotes = [...changed.dmFields.map(f => `更新${f}`), ...notes];
     return {
-      _brainName: "本機智慧視覺引擎",
-      reply: isEmpty ? `已根據「${t}」為你生成純視覺圖片。若要加上 DM 標題、時間或地點，直接告訴我內容即可！` : `已保留原本排版與文字，針對「${t}」更新底圖。`,
-      image_action: isEmpty ? "generate" : "refine",
-      image_prompt_en: refinePrompt,
-      keep_seed: !isEmpty,
-      clear_layout: false,
+      _brainName: "本機連續記憶大腦",
+      reply: allNotes.length ? `已延續同一個專案並完成調整：${allNotes.join("、")}（未重畫底圖）。` : "已記住這段補充。還想調整哪些畫面細節或文字都可以直接接著說！",
+      updatedMemory: nextMem,
+      image_action: "none",
+      sync_dm_layout: nextMem.mode === "dm" && changed.dmFields.length > 0,
       layout_ops: ops
     };
   }
 
-  /* 動畫導演大腦 */
-  async function handleAnimChat(userText, animState, historyMsgs, styleHint) {
-    const sys = `你是 2D 骨骼動畫導演。根據「目前動畫狀態」與「使用者對話」輸出嚴格 JSON 指揮 14×14 骨骼動作與多幕時間軸。
-目前狀態：${JSON.stringify(animState)}
+  /* 動畫導演連續記憶大腦 */
+  async function handleAnimChat(userText, animState, animMemory, historyMsgs) {
+    const t = userText.trim();
+    const mem = JSON.parse(JSON.stringify(animMemory));
+    const st = extractStyleFromText(t);
+    if (st) { mem.styleLabel = st.label; mem.styleEn = st.en; }
+    const lHints = extractLightingFromText(t);
+    if (lHints.length) mem.lighting = t.match(/黃昏|夕陽|夜晚|串燈|下雨|下雪|清晨|櫻花/g)?.join("、") || mem.lighting;
+
+    const sys = `你是 2D 骨骼動畫導演。你必須延續先前的動畫記憶（角色、風格、場景），不要每句對話都忘記前面說過的內容！
+目前動畫記憶：${JSON.stringify(mem)}
+目前分鏡狀態：${JSON.stringify(animState)}
 可用 actionMode：wings, bark, preach, run, walk, jump, playMusic, fight, idle, none。
-輸出 JSON：
+【禁止在 prompt_en 中出現 poster, text, title, words, subtitle 等詞，只能寫純淨英文場景與完整人物/動物四肢描述】
+輸出嚴格 JSON：
 {
   "reply": "簡短繁體中文回覆",
+  "memory_patch": {"subject":"保留或更新","styleLabel":"保留或更新","lighting":"保留或更新"},
   "set_total_duration": null 或秒數,
   "ops": [
-    {"op":"create_scenes","replace":true,"scenes":[{"title":"第1幕","prompt_zh":"...","prompt_en":"英文描述(清楚畫出完整四肢與載具，NO text)","actionMode":"wings","subtitle":"","amps":{"limb":1.3,"mouth":1.2,"breath":1.0,"cloth":1.2}}]},
-    {"op":"update_current","actionMode":"選填","amps":{"limb":1.6,"mouth":1.8,"breath":1.1,"cloth":1.3},"subtitle":"選填","redraw":false,"prompt_zh":"選填","prompt_en":"選填"}
+    {"op":"create_scenes","replace":true/false,"scenes":[{"title":"第1幕","prompt_zh":"...","prompt_en":"純英文畫面描述","actionMode":"wings","subtitle":"","amps":{"limb":1.3,"mouth":1.2,"breath":1.0,"cloth":1.2}}]},
+    {"op":"update_current","actionMode":"選填","amps":{"limb":1.6,"mouth":1.8,"breath":1.1,"cloth":1.3},"subtitle":"選填","redraw":true/false,"prompt_zh":"選填","prompt_en":"選填"}
   ]
 }`;
-    const llmRes = await callLLMJson(sys, historyMsgs, userText);
-    if (llmRes && llmRes.reply) return llmRes;
 
-    const t = userText.trim();
+    const llmRes = await callLLMJson(sys, historyMsgs, t);
+    if (llmRes && llmRes.reply) {
+      if (llmRes.memory_patch) Object.assign(mem, llmRes.memory_patch);
+      llmRes.updatedMemory = mem;
+      return llmRes;
+    }
+
     let totalDur = null;
     const minM = t.match(/(\d+)\s*分鐘/); if (minM) totalDur = Math.min(900, Math.max(10, +minM[1] * 60));
     const secM = t.match(/(\d+)\s*秒/); if (secM && !minM) totalDur = Math.min(900, Math.max(4, +secM[1]));
@@ -846,8 +1560,8 @@ const AIBrain = (() => {
 
     const hasScenes = animState.sceneCount > 0 && animState.currentHasImage;
     const asksAdd = /新增一幕|加一幕|第二幕|下一幕|再加一幕|多一幕/.test(t);
-    const asksRigOnly = hasScenes && !asksAdd && !/重畫|背景換|場景換|改成夜晚|改成下雨|換成/.test(t) &&
-      (/動作改|動大|動小|幅度|張大|閉嘴|嘴巴|手腳|呼吸|風力|字幕|分鐘|秒/.test(t) || (detectAct(t) && t.length <= 12));
+    const asksRigOnly = hasScenes && !asksAdd && !st && !lHints.length && !/重畫|背景|場景|換成|改成夜晚|改成下雨/.test(t) &&
+      (/動作|幅度|動大|動小|張大|閉嘴|嘴巴|手腳|呼吸|風力|字幕|分鐘|秒/.test(t) || (detectAct(t) && t.length <= 12));
 
     if (asksRigOnly) {
       const amps = { ...(animState.currentAmps || { limb: 1.2, mouth: 1.2, breath: 1.0, cloth: 1.1 }) };
@@ -863,21 +1577,22 @@ const AIBrain = (() => {
       if (subM) notes.push(`字幕改為「${subM[1]}」`);
       if (totalDur) notes.push(`片長設為 ${formatTimecode(totalDur)}`);
       return {
-        _brainName: "本機骨骼導演",
-        reply: notes.length ? `已即時套用骨骼與時間軸調整：${notes.join("、")}。` : "已套用微調。",
-        set_total_duration: totalDur,
+        _brainName: "本機連續記憶導演",
+        reply: notes.length ? `已延續同一部動畫並調整：${notes.join("、")}。` : "已套用動作微調。",
+        updatedMemory: mem, set_total_duration: totalDur,
         ops: [{ op: "update_current", actionMode: newAct || undefined, amps, subtitle: subM ? subM[1] : undefined, redraw: false }]
       };
     }
 
-    if (hasScenes && !asksAdd && /重畫|這幕|背景|換成|改成/.test(t) && !/分[2345]幕/.test(t)) {
-      const mergedZh = `${animState.currentPromptZh || ""}，${t}`.replace(/^，/, "");
-      const en = await compileAccurateVisualPrompt(mergedZh, styleHint, false);
+    if (hasScenes && !asksAdd && !/分[234]幕/.test(t)) {
+      const cleanMod = sanitizeToPureSceneZh(t);
+      if (cleanMod && !mem.extraVisuals.includes(cleanMod)) mem.extraVisuals.push(cleanMod);
+      const en = await compilePureSceneFromMemory(mem, false);
       return {
-        _brainName: "本機骨骼導演",
-        reply: `已保留骨骼設定，正在根據「${t}」重繪本幕畫面。`,
-        set_total_duration: totalDur,
-        ops: [{ op: "update_current", actionMode: detectAct(t) || undefined, redraw: true, prompt_zh: mergedZh, prompt_en: en }]
+        _brainName: "本機連續記憶導演",
+        reply: `已保留原本主角「${mem.subject}」與骨骼動作，套用新設定（風格：${mem.styleLabel || "延續前風格"}）重繪本幕畫面。`,
+        updatedMemory: mem, set_total_duration: totalDur,
+        ops: [{ op: "update_current", actionMode: detectAct(t) || undefined, redraw: true, prompt_zh: `${mem.subject}，${mem.extraVisuals.join("，")}`, prompt_en: en }]
       };
     }
 
@@ -888,25 +1603,27 @@ const AIBrain = (() => {
       const n = +multiMatch[1], base = t.replace(/分[234]幕/g, "").trim();
       sceneTexts = ["開場全景與登場", "核心動作展開", "特寫張力高潮", "尾聲遠景收勢"].slice(0, n).map(sf => `${base}（${sf}）`);
     }
+    if (!mem.subject) mem.subject = sanitizeToPureSceneZh(sceneTexts[0] || t) || t;
     const scenes = [];
     for (let i = 0; i < sceneTexts.length; i++) {
       const zh = sceneTexts[i].replace(/^新增一幕|^加一幕|^再加一幕/, "").trim() || t;
+      const scMem = { ...mem, subject: zh, extraVisuals: [] };
       scenes.push({
         title: `第 ${asksAdd ? animState.sceneCount + i + 1 : i + 1} 幕`,
-        prompt_zh: zh, prompt_en: await compileAccurateVisualPrompt(zh, styleHint, false),
+        prompt_zh: zh, prompt_en: await compilePureSceneFromMemory(scMem, false),
         actionMode: detectAct(zh) || "idle", subtitle: "",
         amps: { limb: 1.3, mouth: 1.2, breath: 1.0, cloth: 1.1 }
       });
     }
     return {
-      _brainName: "本機骨骼導演",
-      reply: asksAdd ? `正在新增 ${scenes.length} 幕分鏡並綁定 14×14 骨骼動作。` : `已建立 ${scenes.length} 幕骨骼動畫分鏡並串聯至時間軸。`,
-      set_total_duration: totalDur,
+      _brainName: "本機連續記憶導演",
+      reply: asksAdd ? `已延續風格（${mem.styleLabel || "預設"}）為你新增 ${scenes.length} 幕分鏡。` : `已記住風格（${mem.styleLabel || "預設"}）並建立 ${scenes.length} 幕骨骼動畫。`,
+      updatedMemory: mem, set_total_duration: totalDur,
       ops: [{ op: "create_scenes", replace: !asksAdd && !hasScenes, scenes }]
     };
   }
 
-  return { handlePosterChat, handleAnimChat };
+  return { handlePosterChat, handleAnimChat, buildInfoLinesFromMemory };
 })();
 
 /* =====================================================================
@@ -1014,13 +1731,13 @@ document.querySelectorAll(".close-drawer-btn").forEach(btn => {
 });
 </script>
 <!-- ==================== 請將第 2 部分貼在此行下方 ==================== -->
-<script>
+   <script>
 /* =====================================================================
-   第 2 部分腳本（DM 專業排版渲染器升級版）：
-   1. PosterStudio：DM 漸層遮罩 + 結構化時間地點資訊卡 + 膠囊標籤 + 色塊構圖 + 一鍵拆三層 + SVG 換色
-   2. MeshRigEngine：14×14 骨骼網格變形（支援背景靜止＋主角獨立變形）+ WebM 錄製
-   3. AnimStudio：對話式動畫導演 + 10 分鐘多幕時間軸 + 互動關節拖曳
-   4. CloudSync：Firebase Realtime Database 跨裝置雲端同步
+   第 2 部分腳本（跨輪記憶 ＋ 亮度自適應零重疊排版 ＋ 雙層分離骨骼動畫）：
+   1. PosterStudio：亮度偵測自適應配色 + 零重疊 DM 排版 + 記憶條顯示 + 色塊構圖 + 一鍵拆三層 + SVG
+   2. MeshRigEngine：14×14 骨骼網格變形（支援靜態背景＋獨立去背主角變形）+ WebM 錄製
+   3. AnimStudio：連續記憶動畫導演 + 10 分鐘多幕時間軸 + 互動關節拖曳
+   4. CloudSync：Firebase Realtime Database 跨裝置同步（含對話與設計記憶）
    ===================================================================== */
 
 /* =====================================================================
@@ -1032,13 +1749,23 @@ const PosterStudio = (() => {
   let history = [], hIndex = -1, restoring = false, saveTimer = null;
   let touchPanMode = false, guides = [];
   let chatHistory = [], attachedRefDataUrl = null;
-  let lastBgPromptZh = "", lastBgPromptEn = "", lastBgSeed = rand();
+  let lastBgPromptEn = "", lastBgSeed = rand();
+  let bgTone = { topLight: false, botLight: false };
   let kreaVisible = true;
   let bgModel = null;
 
+  function createEmptyMemory() {
+    return {
+      mode: "", subject: "", styleLabel: "", styleEn: "", lighting: "",
+      extraVisuals: [], title: "", subtitle: "", badge: "",
+      dateTime: "", location: "", fee: "", highlights: [], contact: "", cta: ""
+    };
+  }
+  let designMemory = createEmptyMemory();
+
   const EXTRA = [
     "name", "role", "isPosterBg", "isSplitSubject", "isTexOverlay",
-    "isScrim", "isFrame", "isPillBg", "isInfoCardBg",
+    "isScrim", "isFrame", "isPillBg", "isInfoCardBg", "isAutoDM",
     "isKreaBlock", "kreaKind", "isSvgArt", "svgPrimary", "svgStroke",
     "_origFill", "_origStroke",
     "lockMovementX", "lockMovementY", "lockScalingX", "lockScalingY",
@@ -1065,6 +1792,50 @@ const PosterStudio = (() => {
     return `rgba(${r},${g},${b},${alpha})`;
   }
 
+  /* 偵測底圖上、下區域的明暗度（白底水彩配深色字、暗底攝影配白金字，不再融在一起） */
+  function analyzeImageBrightness(imgEl) {
+    try {
+      const cv = document.createElement("canvas"); cv.width = 48; cv.height = 64;
+      const ctx = cv.getContext("2d"); ctx.drawImage(imgEl, 0, 0, 48, 64);
+      const avgLum = (y0, y1) => {
+        const d = ctx.getImageData(0, y0, 48, y1 - y0).data;
+        let sum = 0, cnt = 0;
+        for (let i = 0; i < d.length; i += 4) { sum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; cnt++; }
+        return sum / (cnt || 1);
+      };
+      return { topLight: avgLum(0, 20) > 145, botLight: avgLum(44, 64) > 145 };
+    } catch {
+      return { topLight: false, botLight: false };
+    }
+  }
+
+  function renderMemoryTags() {
+    const box = $("pMemoryTags"); if (!box) return;
+    const tags = [];
+    if (designMemory.title) tags.push(`標題：${designMemory.title}`);
+    else if (designMemory.subject) tags.push(`主體：${designMemory.subject.slice(0, 10)}`);
+    if (designMemory.styleLabel) tags.push(`風格：${designMemory.styleLabel}`);
+    if (designMemory.lighting) tags.push(`光影：${designMemory.lighting}`);
+    if (designMemory.dateTime) tags.push(`時間：${designMemory.dateTime}`);
+    if (designMemory.location) tags.push(`地點：${designMemory.location}`);
+    if (designMemory.fee) tags.push(`費用：${designMemory.fee}`);
+    if (!tags.length) {
+      box.innerHTML = `<span class="mtag empty">🧠 尚無設計記憶，開始對話後會自動記住風格與所有條件</span>`;
+      return;
+    }
+    box.innerHTML = tags.map(t => `<span class="mtag">${t}</span>`).join("");
+  }
+
+  function renderChatLogFromHistory() {
+    const log = $("pChatLog"); if (!log) return;
+    log.innerHTML = "";
+    if (!chatHistory.length) {
+      appendChat("ai", "你好！請直接用文字告訴我主題、風格（例如：水彩手繪風、寫實攝影、吉卜力風、復古海報風）以及需要的文字、時間或地點。\n接下來的每一句對話我都會記住你前面說過的所有條件，直接在同一個作品上持續修改；想重做全新作品再按右上角「🆕 新對話」。");
+      return;
+    }
+    chatHistory.forEach(m => appendChat(m.role, m.text, m.meta || ""));
+  }
+
   function init() {
     canvas = new fabric.Canvas("pCanvas", { preserveObjectStacking: true, backgroundColor: "#1e2430" });
     fabric.Object.prototype.set({
@@ -1089,10 +1860,10 @@ const PosterStudio = (() => {
     bindUI();
     renderTemplates();
 
-    kvGet("poster_project").then(saved => {
+    kvGet("poster_project_v3").then(saved => {
       if (saved) loadState(saved, false);
-      else { setSize(744, 1039); pushHistory(); }
-    }).catch(() => { setSize(744, 1039); pushHistory(); });
+      else { setSize(744, 1039); renderMemoryTags(); pushHistory(); }
+    }).catch(() => { setSize(744, 1039); renderMemoryTags(); pushHistory(); });
   }
 
   function applyZoom() {
@@ -1134,149 +1905,203 @@ const PosterStudio = (() => {
     fit();
   }
 
-  /* 確保底圖永遠在最底層、漸層遮罩緊貼底圖上方，避免遮住文字與資訊卡 */
   function enforceLayerOrder() {
     const bg = canvas.getObjects().find(o => o.isPosterBg);
     if (bg) canvas.sendToBack(bg);
     const scrims = canvas.getObjects().filter(o => o.isScrim);
     scrims.forEach((sc, idx) => { canvas.moveTo(sc, (bg ? 1 : 0) + idx); });
+    const frames = canvas.getObjects().filter(o => o.isFrame);
+    frames.forEach((fr, idx) => { canvas.moveTo(fr, (bg ? 1 : 0) + scrims.length + idx); });
     const tex = canvas.getObjects().find(o => o.isTexOverlay);
     if (tex) canvas.bringToFront(tex);
   }
 
   /* =====================================================================
-     🎨 專業 DM 排版元件（漸層壓暗遮罩 / 膠囊標籤 / 結構化時間地點資訊卡）
+     🎨 亮度自適應、零重疊 DM 版型引擎（依底圖明暗動態配字色與漸層遮罩）
      ===================================================================== */
-  function addScrimOverlay(position = "top_bottom", color = "#0a0d16", strength = 0.78) {
+  function addAdaptiveScrim() {
     canvas.getObjects().filter(o => o.isScrim).forEach(o => canvas.remove(o));
-    const st = Math.max(0.2, Math.min(0.95, Number(strength) || 0.78));
-    if (position === "top_bottom" || position === "top") {
-      const hTop = Math.round(H * 0.42);
-      const rTop = new fabric.Rect({
-        left: 0, top: 0, width: W, height: hTop, selectable: false, evented: false,
-        isScrim: true, name: "頂部漸層遮罩",
-        fill: new fabric.Gradient({
-          type: "linear", coords: { x1: 0, y1: 0, x2: 0, y2: hTop },
-          colorStops: [
-            { offset: 0, color: hexToRgba(color, st) },
-            { offset: 0.65, color: hexToRgba(color, st * 0.45) },
-            { offset: 1, color: hexToRgba(color, 0) }
-          ]
-        })
+    const hTop = Math.round(H * 0.40);
+    const topColor = bgTone.topLight ? "#fffdf7" : "#0a0e1a";
+    const topAlpha = bgTone.topLight ? 0.84 : 0.78;
+    const rTop = new fabric.Rect({
+      left: 0, top: 0, width: W, height: hTop, selectable: false, evented: false,
+      isScrim: true, isAutoDM: true, name: "頂部自適應漸層",
+      fill: new fabric.Gradient({
+        type: "linear", coords: { x1: 0, y1: 0, x2: 0, y2: hTop },
+        colorStops: [
+          { offset: 0, color: hexToRgba(topColor, topAlpha) },
+          { offset: 0.62, color: hexToRgba(topColor, topAlpha * 0.55) },
+          { offset: 1, color: hexToRgba(topColor, 0) }
+        ]
+      })
+    });
+
+    const hBot = Math.round(H * 0.36);
+    const botColor = bgTone.botLight ? "#fffdf7" : "#0a0e1a";
+    const botAlpha = bgTone.botLight ? 0.80 : 0.82;
+    const rBot = new fabric.Rect({
+      left: 0, top: H - hBot, width: W, height: hBot, selectable: false, evented: false,
+      isScrim: true, isAutoDM: true, name: "底部自適應漸層",
+      fill: new fabric.Gradient({
+        type: "linear", coords: { x1: 0, y1: 0, x2: 0, y2: hBot },
+        colorStops: [
+          { offset: 0, color: hexToRgba(botColor, 0) },
+          { offset: 0.45, color: hexToRgba(botColor, botAlpha * 0.55) },
+          { offset: 1, color: hexToRgba(botColor, botAlpha) }
+        ]
+      })
+    });
+    canvas.add(rTop, rBot);
+  }
+
+  function syncDMLayoutFromMemory(mem) {
+    /* 清除舊的自動 DM 元件，保留底圖、使用者手動加的貼圖與構圖色塊 */
+    canvas.getObjects().filter(o => o.isAutoDM || ["title", "subtitle", "info", "info_bg", "badge", "badge_bg", "cta", "cta_bg"].includes(o.role)).forEach(o => canvas.remove(o));
+
+    const base = Math.min(W, H);
+    const topIsLight = bgTone.topLight;
+    const botIsLight = bgTone.botLight;
+
+    const palette = {
+      titleCol:  topIsLight ? "#1e293b" : "#ffffff",
+      titleStrk: topIsLight ? "#fffdf7" : "#0b0f1a",
+      subCol:    topIsLight ? "#9a3412" : "#fde68a",
+      accent:    topIsLight ? "#b45309" : "#f5c451",
+      badgeBg:   topIsLight ? "#1e293b" : "#f5c451",
+      badgeTxt:  topIsLight ? "#fffdf7" : "#111111",
+      cardBg:    botIsLight ? "rgba(255,253,247,0.92)" : "rgba(12,16,28,0.84)",
+      cardTxt:   botIsLight ? "#1e293b" : "#f8fafc",
+      cardStrk:  botIsLight ? "#b45309" : "#f5c451",
+      ctaBg:     topIsLight ? "#b45309" : "#f5c451",
+      ctaTxt:    topIsLight ? "#ffffff" : "#111111",
+      frameCol:  topIsLight ? "rgba(30,41,59,0.45)" : "rgba(245,196,81,0.75)"
+    };
+
+    /* 1. 自適應漸層遮罩 ＋ 內外細框 */
+    addAdaptiveScrim();
+    const pad = Math.round(base * 0.032);
+    const frameRect = new fabric.Rect({
+      left: pad, top: pad, width: W - pad * 2, height: H - pad * 2,
+      fill: "transparent", stroke: palette.frameCol, strokeWidth: 3, rx: 10, ry: 10,
+      selectable: false, evented: false, isFrame: true, isAutoDM: true, name: "海報邊框"
+    });
+    canvas.add(frameRect);
+
+    /* 2. 頂部區域由上往下精準累積 Y 座標，絕對不會重疊 */
+    let cursorY = pad + Math.round(H * 0.042);
+
+    if (mem.badge) {
+      const bFs = Math.round(base * 0.028);
+      const bW = Math.min(W * 0.72, Math.max(base * 0.30, mem.badge.length * bFs * 1.15 + 44));
+      const bH = Math.round(bFs * 1.85);
+      const bCy = cursorY + bH / 2;
+      const bBg = new fabric.Rect({
+        left: W / 2, top: bCy, width: bW, height: bH, rx: bH / 2, ry: bH / 2,
+        fill: palette.badgeBg, originX: "center", originY: "center",
+        isPillBg: true, isAutoDM: true, role: "badge_bg", name: "頂部標籤底框"
       });
-      canvas.add(rTop);
-    }
-    if (position === "top_bottom" || position === "bottom") {
-      const hBot = Math.round(H * 0.46);
-      const rBot = new fabric.Rect({
-        left: 0, top: H - hBot, width: W, height: hBot, selectable: false, evented: false,
-        isScrim: true, name: "底部漸層遮罩",
-        fill: new fabric.Gradient({
-          type: "linear", coords: { x1: 0, y1: 0, x2: 0, y2: hBot },
-          colorStops: [
-            { offset: 0, color: hexToRgba(color, 0) },
-            { offset: 0.4, color: hexToRgba(color, st * 0.55) },
-            { offset: 1, color: hexToRgba(color, Math.min(0.94, st * 1.12)) }
-          ]
-        })
+      const bTb = new fabric.Textbox(mem.badge, {
+        left: W / 2, top: bCy + 1, width: bW - 16, fontSize: bFs,
+        fontFamily: "Noto Sans TC", fontWeight: "900", fill: palette.badgeTxt,
+        textAlign: "center", originX: "center", originY: "center",
+        splitByGrapheme: true, isAutoDM: true, role: "badge", name: "頂部標籤"
       });
-      canvas.add(rBot);
+      canvas.add(bBg, bTb); ensureFont(bTb);
+      cursorY = bCy + bH / 2 + Math.round(H * 0.022);
     }
+
+    if (mem.title) {
+      const len = mem.title.length;
+      const tFs = Math.round(base * (len <= 5 ? 0.10 : len <= 9 ? 0.082 : 0.064));
+      const tTb = new fabric.Textbox(mem.title, {
+        left: W / 2, top: cursorY, width: W * 0.84, fontSize: tFs,
+        fontFamily: "Noto Serif TC", fontWeight: "900",
+        fill: palette.titleCol, stroke: palette.titleStrk, strokeWidth: topIsLight ? 3 : 4, paintFirst: "stroke",
+        shadow: new fabric.Shadow({ color: topIsLight ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.55)", blur: 12, offsetX: 0, offsetY: 3 }),
+        textAlign: "center", originX: "center", originY: "top", lineHeight: 1.16,
+        splitByGrapheme: true, isAutoDM: true, role: "title", name: "主標題"
+      });
+      tTb.initDimensions();
+      canvas.add(tTb); ensureFont(tTb);
+      cursorY += (tTb.height || tFs * 1.2) + Math.round(H * 0.016);
+    }
+
+    /* 古典分隔線 SVG（置於主標與副標之間） */
+    if (mem.title && mem.subtitle) {
+      const divY = cursorY + 10;
+      addSvgToCanvas(SVGStudio.getPreset("divider", palette.accent, palette.titleCol), {
+        name: "分隔線", x: 0.5, y: divY / H, widthRatio: 0.46,
+        primary: palette.accent, stroke: palette.titleCol, isAutoDM: true
+      });
+      cursorY = divY + Math.round(H * 0.024);
+    }
+
+    if (mem.subtitle) {
+      const sFs = Math.round(base * 0.036);
+      const sTb = new fabric.Textbox(mem.subtitle, {
+        left: W / 2, top: cursorY, width: W * 0.82, fontSize: sFs,
+        fontFamily: "Noto Sans TC", fontWeight: "700",
+        fill: palette.subCol, stroke: topIsLight ? "#fffdf7" : "#000000", strokeWidth: 2, paintFirst: "stroke",
+        textAlign: "center", originX: "center", originY: "top", lineHeight: 1.28,
+        splitByGrapheme: true, isAutoDM: true, role: "subtitle", name: "副標題"
+      });
+      sTb.initDimensions();
+      canvas.add(sTb); ensureFont(sTb);
+    }
+
+    /* 3. 底部區域由下往上精準累積 Y 座標，確保 CTA 與資訊卡零碰撞 */
+    let bottomY = H - pad - Math.round(H * 0.028);
+
+    if (mem.cta) {
+      const cFs = Math.round(base * 0.030);
+      const cW = Math.min(W * 0.80, Math.max(base * 0.36, mem.cta.length * cFs * 1.12 + 48));
+      const cH = Math.round(cFs * 1.9);
+      const cCy = bottomY - cH / 2;
+      const cBg = new fabric.Rect({
+        left: W / 2, top: cCy, width: cW, height: cH, rx: cH / 2, ry: cH / 2,
+        fill: palette.ctaBg, originX: "center", originY: "center",
+        shadow: new fabric.Shadow({ color: "rgba(0,0,0,0.3)", blur: 10, offsetX: 0, offsetY: 3 }),
+        isPillBg: true, isAutoDM: true, role: "cta_bg", name: "行動呼籲底框"
+      });
+      const cTb = new fabric.Textbox(mem.cta, {
+        left: W / 2, top: cCy + 1, width: cW - 16, fontSize: cFs,
+        fontFamily: "Noto Sans TC", fontWeight: "900", fill: palette.ctaTxt,
+        textAlign: "center", originX: "center", originY: "center",
+        splitByGrapheme: true, isAutoDM: true, role: "cta", name: "行動呼籲"
+      });
+      canvas.add(cBg, cTb); ensureFont(cTb);
+      bottomY = cCy - cH / 2 - Math.round(H * 0.018);
+    }
+
+    const infoLines = AIBrain.buildInfoLinesFromMemory(mem);
+    if (infoLines.length) {
+      const iFs = Math.max(18, Math.round(base * (infoLines.length >= 4 ? 0.028 : 0.031)));
+      const cardW = Math.round(W * 0.84);
+      const padX = Math.round(iFs * 1.15), padY = Math.round(iFs * 0.8);
+      const infoTb = new fabric.Textbox(infoLines.join("\n"), {
+        left: W / 2, top: 0, width: cardW - padX * 2, fontSize: iFs,
+        fontFamily: "Noto Sans TC", fontWeight: "700", fill: palette.cardTxt,
+        textAlign: "left", originX: "center", originY: "center",
+        lineHeight: 1.48, splitByGrapheme: true, isAutoDM: true, role: "info", name: "活動資訊文字"
+      });
+      infoTb.initDimensions();
+      const cardH = Math.round((infoTb.height || infoLines.length * iFs * 1.5) + padY * 2);
+      const cardCy = bottomY - cardH / 2;
+      infoTb.set("top", cardCy);
+
+      const cardBg = new fabric.Rect({
+        left: W / 2, top: cardCy, width: cardW, height: cardH, rx: 14, ry: 14,
+        fill: palette.cardBg, stroke: palette.cardStrk, strokeWidth: 2,
+        originX: "center", originY: "center",
+        shadow: new fabric.Shadow({ color: "rgba(0,0,0,0.32)", blur: 16, offsetX: 0, offsetY: 5 }),
+        isInfoCardBg: true, isAutoDM: true, role: "info_bg", name: "活動資訊底卡"
+      });
+      canvas.add(cardBg, infoTb); ensureFont(infoTb);
+    }
+
     enforceLayerOrder();
-  }
-
-  function addPillBadge({ role = "badge", text = "特別活動", x = 0.5, y = 0.09, bgColor = "#f5c451", textColor = "#111111" } = {}) {
-    const cleanTxt = String(text || "").trim();
-    if (!cleanTxt) return;
-    const base = Math.min(W, H);
-    const fs = Math.round(base * (role === "cta" ? 0.034 : 0.031));
-    const pillW = Math.min(W * 0.86, Math.max(base * 0.34, cleanTxt.length * fs * 1.08 + 52));
-    const pillH = Math.round(fs * 2.0);
-    const cx = x * W, cy = y * H;
-
-    const bgRect = new fabric.Rect({
-      left: cx, top: cy, width: pillW, height: pillH, rx: pillH / 2, ry: pillH / 2,
-      fill: bgColor || "#f5c451", originX: "center", originY: "center",
-      shadow: new fabric.Shadow({ color: "rgba(0,0,0,0.35)", blur: 12, offsetX: 0, offsetY: 4 }),
-      isPillBg: true, role: `${role}_bg`, name: role === "cta" ? "行動呼籲底框" : "頂部標籤底框"
-    });
-    const tb = new fabric.Textbox(cleanTxt, {
-      left: cx, top: cy + 1, width: pillW - 20, fontSize: fs,
-      fontFamily: "Noto Sans TC", fontWeight: "900", fill: textColor || "#111111",
-      textAlign: "center", originX: "center", originY: "center",
-      splitByGrapheme: true, role, name: role === "cta" ? "行動呼籲文字" : "頂部標籤文字"
-    });
-    canvas.add(bgRect, tb);
-    ensureFont(tb);
-  }
-
-  function addInfoCard({ lines = [], y = 0.79, theme = "dark", accentColor = "#f5c451" } = {}) {
-    const cleanLines = (Array.isArray(lines) ? lines : [String(lines || "")]).map(s => String(s || "").trim()).filter(Boolean);
-    if (!cleanLines.length) return;
-
-    canvas.getObjects().filter(o => o.isInfoCardBg || o.role === "info").forEach(o => canvas.remove(o));
-
-    const base = Math.min(W, H);
-    const fs = Math.max(18, Math.round(base * (cleanLines.length >= 4 ? 0.029 : 0.032)));
-    const lineH = 1.48;
-    const cardW = Math.round(W * 0.84);
-    const padY = Math.round(fs * 0.9);
-    const padX = Math.round(fs * 1.15);
-    const estH = Math.round(cleanLines.length * fs * lineH + padY * 2);
-    const cy = Math.min(H - estH / 2 - H * 0.11, Math.max(estH / 2 + H * 0.35, (y || 0.79) * H));
-
-    const isLight = theme === "light";
-    const cardBg = new fabric.Rect({
-      left: W / 2, top: cy, width: cardW, height: estH, rx: 16, ry: 16,
-      fill: isLight ? "rgba(248,244,234,0.92)" : "rgba(12,16,28,0.82)",
-      stroke: accentColor || "#f5c451", strokeWidth: 2.5,
-      originX: "center", originY: "center",
-      shadow: new fabric.Shadow({ color: "rgba(0,0,0,0.45)", blur: 18, offsetX: 0, offsetY: 6 }),
-      isInfoCardBg: true, role: "info_bg", name: "活動資訊底卡"
-    });
-    const infoTb = new fabric.Textbox(cleanLines.join("\n"), {
-      left: W / 2, top: cy, width: cardW - padX * 2,
-      fontSize: fs, fontFamily: "Noto Sans TC", fontWeight: "700",
-      fill: isLight ? "#1e293b" : "#f8fafc",
-      textAlign: "left", originX: "center", originY: "center",
-      lineHeight: lineH, splitByGrapheme: true,
-      role: "info", name: "活動時間地點資訊"
-    });
-    canvas.add(cardBg, infoTb);
-    ensureFont(infoTb);
-
-    /* 依實際折行高度自動調整底卡高度，確保文字絕對不超出卡片 */
-    setTimeout(() => {
-      if (!infoTb.height) return;
-      const realH = Math.round(infoTb.height + padY * 1.8);
-      cardBg.set({ height: realH, top: infoTb.top });
-      cardBg.setCoords();
-      canvas.requestRenderAll();
-    }, 80);
-  }
-
-  function updateSingleInfoLine(prefix, value) {
-    const infoObj = canvas.getObjects().find(o => isText(o) && o.role === "info");
-    if (!infoObj) {
-      addInfoCard({ lines: [`${prefix}${value}`], y: 0.79, theme: "dark", accentColor: "#f5c451" });
-      return;
-    }
-    const keyWord = prefix.replace(/[^\u4e00-\u9fff]/g, "").slice(0, 2);
-    const lines = (infoObj.text || "").split("\n").map(s => s.trim()).filter(Boolean);
-    let replaced = false;
-    const nextLines = lines.map(ln => {
-      if (keyWord && ln.includes(keyWord)) { replaced = true; return `${prefix}${value}`; }
-      return ln;
-    });
-    if (!replaced) nextLines.push(`${prefix}${value}`);
-    infoObj.set("text", nextLines.join("\n"));
-    if (infoObj.initDimensions) infoObj.initDimensions();
-    const bg = canvas.getObjects().find(o => o.isInfoCardBg);
-    if (bg) {
-      bg.set({ height: Math.round((infoObj.height || 100) + infoObj.fontSize * 1.6), top: infoObj.top });
-      bg.setCoords();
-    }
-    infoObj.setCoords();
+    canvas.requestRenderAll();
   }
 
   /* =====================================================================
@@ -1294,10 +2119,8 @@ const PosterStudio = (() => {
       left: c.x * W, top: c.y * H, width: c.w * W,
       fontSize: Math.max(20, Math.round(Math.min(W, H) * 0.042)),
       fontFamily: "Noto Sans TC", fontWeight: "900",
-      fill: "#ffffff", backgroundColor: c.bg,
-      stroke: c.stroke, strokeWidth: 2, paintFirst: "stroke",
-      textAlign: "center", originX: "center", originY: "center",
-      padding: 16, splitByGrapheme: true,
+      fill: "#ffffff", backgroundColor: c.bg, stroke: c.stroke, strokeWidth: 2, paintFirst: "stroke",
+      textAlign: "center", originX: "center", originY: "center", padding: 16, splitByGrapheme: true,
       isKreaBlock: true, kreaKind: kind, name: `構圖區：${c.label}`
     });
     kreaVisible = true;
@@ -1346,50 +2169,38 @@ const PosterStudio = (() => {
     btn.disabled = true; st.textContent = "解析色塊空間座標中…";
     try {
       const parts = [];
-      let titleBlock = null;
       for (const b of blocks) {
         const info = describeBlockPosition(b);
         if (info.kind === "title") {
-          titleBlock = b;
-          parts.push(`clean uncluttered negative space at ${info.posEn} reserved for poster title`);
+          parts.push(`calm airy open negative space at ${info.posEn}`);
         } else {
           const enObj = await fastTranslateEn(info.text || "subject");
           parts.push(`${info.sizeHint} ${enObj} positioned at the ${info.posEn} of the frame`);
         }
       }
       const userHint = $("pChatInput").value.trim();
-      const extraEn = userHint ? await fastTranslateEn(userHint) : "";
-      const styleHint = $("pChatStyle").value || "cinematic detailed illustration, rich lighting";
-      const fullPrompt = [
-        "Follow the exact spatial layout of the colored guide blocks:",
-        parts.join("; "), extraEn, styleHint, "absolutely NO text letters drawn inside the image, high resolution"
-      ].filter(Boolean).join(", ");
+      const extraEn = userHint ? await fastTranslateEn(sanitizeToPureSceneZh(userHint)) : "";
+      const styleEn = designMemory.styleEn || (designMemory.styleLabel ? await fastTranslateEn(designMemory.styleLabel) : "warm detailed editorial illustration");
+      const fullPrompt = scrubDangerousTextTokensEn([
+        "Follow exact spatial layout of the colored guide regions:",
+        parts.join("; "), extraEn, styleEn,
+        "full-bleed pure scenery without signs or written markings"
+      ].filter(Boolean).join(", "));
 
       const guideDataUrl = renderKreaGuideSnapshot(blocks);
       const res = await ImageGenEngine.generate({
         prompt: fullPrompt, width: W, height: H, seed: rand(),
-        quality: $("pQualityMode").value || "draft",
         refDataUrl: guideDataUrl, strength: 0.78,
         onProgress: msg => { st.textContent = msg; }
       });
 
       lastBgSeed = res.seed; lastBgPromptEn = fullPrompt;
-      lastBgPromptZh = blocks.map(b => b.text).join("、");
       await setPosterBgImage(res.dataUrl);
       toggleKreaBlocks(false);
-
-      if (titleBlock && !canvas.getObjects().some(o => isText(o) && o.role === "title")) {
-        const tb = new fabric.Textbox(userHint ? userHint.slice(0, 12) : "雙擊編輯海報標題", {
-          left: titleBlock.left, top: titleBlock.top, width: Math.max(W * 0.6, titleBlock.width),
-          fontSize: Math.round(Math.min(W, H) * 0.075), fontFamily: "Noto Serif TC", fontWeight: "900",
-          fill: "#ffffff", stroke: "#111111", strokeWidth: 4, paintFirst: "stroke",
-          textAlign: "center", originX: "center", originY: "center", splitByGrapheme: true, role: "title"
-        });
-        canvas.add(tb); ensureFont(tb);
-      }
+      if (designMemory.mode === "dm") syncDMLayoutFromMemory(designMemory);
       pushHistory();
       st.textContent = `完成！已照色塊位置生成底圖（引擎：${res.engine}）。`;
-      appendChat("ai", "已依照你在畫布上擺放的色塊空間位置生成底圖，原構圖色塊已隱藏。", `引擎：${res.engine}`);
+      appendChat("ai", "已依照色塊空間位置生成純淨底圖，原構圖色塊已自動隱藏。", `引擎：${res.engine}`);
     } catch (e) {
       st.textContent = "色塊生圖失敗：" + e.message;
     } finally { btn.disabled = false; }
@@ -1398,7 +2209,7 @@ const PosterStudio = (() => {
   /* =====================================================================
      ✒️ 原生 SVG 向量載入與動態換色
      ===================================================================== */
-  function addSvgToCanvas(svgString, { name = "SVG 裝飾", x = 0.5, y = 0.5, widthRatio = 0.36, primary = "#f5c451", stroke = "#1e2d24" } = {}) {
+  function addSvgToCanvas(svgString, { name = "SVG 裝飾", x = 0.5, y = 0.5, widthRatio = 0.36, primary = "#f5c451", stroke = "#1e2d24", isAutoDM = false } = {}) {
     if (!svgString || !svgString.includes("<svg")) return;
     fabric.loadSVGFromString(svgString, (objects, options) => {
       if (!objects || !objects.length) return;
@@ -1408,7 +2219,7 @@ const PosterStudio = (() => {
       grp.set({
         left: x * W, top: y * H, scaleX: scale, scaleY: scale,
         originX: "center", originY: "center",
-        isSvgArt: true, svgPrimary: primary, svgStroke: stroke, name: `SVG：${name}`
+        isSvgArt: true, isAutoDM, svgPrimary: primary, svgStroke: stroke, name: `SVG：${name}`
       });
       canvas.add(grp);
       canvas.requestRenderAll();
@@ -1447,7 +2258,7 @@ const PosterStudio = (() => {
   }
 
   /* =====================================================================
-     📑 一鍵拆三層（背景 ＋ 透明去背主角 ＋ 可修改繁中文字）
+     📑 一鍵拆三層（背景 ＋ 去背主角 ＋ 可修改繁中文字）
      ===================================================================== */
   async function loadBgModel() {
     if (!bgModel) {
@@ -1535,12 +2346,12 @@ const PosterStudio = (() => {
 
   async function splitThreeLayers(fileOrUrl) {
     const st = $("pOcrStatus");
-    st.textContent = "1/3 掃描並擷取圖片中的繁體中文字…";
+    st.textContent = "1/3 掃描並擷取圖片中的文字…";
     try {
       const ocr = await OCRLayoutEngine.analyze(fileOrUrl, p => { st.textContent = `1/3 文字掃描 ${Math.round(p * 100)}%…`; });
       const split = await extractSubjectAndCleanBg(ocr.cleanedDataUrl, msg => { st.textContent = msg; });
 
-      st.textContent = "3/3 正在組裝三層可編輯畫布…";
+      st.textContent = "3/3 組裝三層可編輯畫布…";
       setSize(ocr.width, ocr.height);
       canvas.clear();
       await setPosterBgImage(split.hasSubject ? split.bgDataUrl : ocr.cleanedDataUrl);
@@ -1577,8 +2388,7 @@ const PosterStudio = (() => {
       });
 
       canvas.requestRenderAll(); pushHistory();
-      st.textContent = `完成！已拆出：背景層${split.hasSubject ? " ＋ 獨立去背主角層" : ""} ＋ ${ocr.lines.length} 個文字層。`;
-      appendChat("ai", `已完成一鍵拆三層：背景層${split.hasSubject ? "、獨立透明主角層" : ""}與 ${ocr.lines.length} 個可修改文字層。點「送到動畫綁骨骼 →」可讓主角在靜止背景上獨立動作！`);
+      st.textContent = `完成！已拆出背景層${split.hasSubject ? " ＋ 去背主角層" : ""} ＋ ${ocr.lines.length} 個文字層。`;
     } catch (e) { st.textContent = "拆層失敗：" + e.message; }
   }
 
@@ -1604,20 +2414,20 @@ const PosterStudio = (() => {
       return cv.toDataURL(fmt, 0.92);
     };
     if (bgObj && fgObj) {
-      AnimStudio.importFromPoster({ bgDataUrl: imgToUrl(bgObj, "image/jpeg"), fgDataUrl: imgToUrl(fgObj, "image/png"), width: W, height: H, promptZh: lastBgPromptZh || "拆解主角獨立動作" });
+      AnimStudio.importFromPoster({ bgDataUrl: imgToUrl(bgObj, "image/jpeg"), fgDataUrl: imgToUrl(fgObj, "image/png"), width: W, height: H, promptZh: designMemory.subject || "獨立主角動作" });
       switchMainTab("anim"); return;
     }
     const kreaPrev = kreaVisible; toggleKreaBlocks(false);
     const flatUrl = canvas.toDataURL({ format: "jpeg", quality: 0.92, multiplier: 1 / zoom });
     if (kreaPrev) toggleKreaBlocks(true);
-    AnimStudio.importFromPoster({ bgDataUrl: "", fgDataUrl: flatUrl, width: W, height: H, promptZh: lastBgPromptZh || "海報轉骨骼動作" });
+    AnimStudio.importFromPoster({ bgDataUrl: "", fgDataUrl: flatUrl, width: W, height: H, promptZh: designMemory.subject || "海報轉骨骼動作" });
     switchMainTab("anim");
   }
 
-  /* ---- 對話紀錄與執行 AI 指令 ---- */
+  /* ---- 對話窗與連續記憶執行器 ---- */
   function appendChat(role, text, meta = "") {
     const log = $("pChatLog");
-    const div = document.createElement("div"); div.className = "msg " + role; div.style.whiteSpace = "pre-line";
+    const div = document.createElement("div"); div.className = "msg " + role;
     div.textContent = text;
     if (meta) { const m = document.createElement("div"); m.className = "m-meta"; m.textContent = meta; div.appendChild(m); }
     log.appendChild(div); log.scrollTop = log.scrollHeight;
@@ -1632,11 +2442,9 @@ const PosterStudio = (() => {
       text: t.text, x: +(t.left / W).toFixed(2), y: +(t.top / H).toFixed(2),
       fontSize: Math.round(t.fontSize), color: t.fill, fontFamily: t.fontFamily
     }));
-    const svgs = objs.filter(o => o.isSvgArt).map(s => s.name);
     return {
       width: W, height: H, hasBgImage: !!bgImg,
-      lastBgPromptZh, lastBgPromptEn, lastBgSeed,
-      bgColor: canvas.backgroundColor, texts, svgs
+      lastBgPromptEn, lastBgSeed, bgTone, texts
     };
   }
 
@@ -1644,6 +2452,7 @@ const PosterStudio = (() => {
     return new Promise(res => {
       fabric.Image.fromURL(dataUrl, img => {
         if (!img) return res();
+        bgTone = analyzeImageBrightness(img._originalElement || img.getElement());
         canvas.getObjects().filter(o => o.isPosterBg).forEach(o => canvas.remove(o));
         const s = Math.max(W / img.width, H / img.height);
         img.set({
@@ -1658,48 +2467,18 @@ const PosterStudio = (() => {
     });
   }
 
-  function applyLayoutOps(ops, clearOld = false) {
-    if (clearOld) {
-      canvas.getObjects().filter(o => !o.isPosterBg && !o.isKreaBlock).forEach(o => canvas.remove(o));
-    }
+  function applyLayoutOps(ops) {
     (ops || []).forEach(op => {
-      if (op.op === "set_bg" && op.color) {
-        canvas.backgroundColor = op.color;
-        $("pBgColor").value = toHex(op.color) || "#1e2430";
-      } else if (op.op === "add_scrim") {
-        addScrimOverlay(op.position || "top_bottom", op.color || "#0a0d16", op.strength ?? 0.78);
-      } else if (op.op === "add_frame") {
+      if (op.op === "add_frame") {
         addFrameElement(op.style || "border");
-      } else if (op.op === "add_pill") {
-        addPillBadge(op);
-      } else if (op.op === "add_info_card") {
-        addInfoCard(op);
-      } else if (op.op === "update_info_line") {
-        updateSingleInfoLine(op.prefix || "📌 ", op.value || "");
       } else if (op.op === "add_svg") {
-        const svgStr = op.svg || (op.preset ? SVGStudio.getPreset(op.preset, op.primary || "#f5c451", op.stroke || "#111111") : "");
+        const svgStr = op.svg || (op.preset ? SVGStudio.getPreset(op.preset, op.primary || "#f5c451", op.stroke || "#1e2d24") : "");
         if (svgStr) {
           addSvgToCanvas(svgStr, {
             name: op.name || "向量裝飾", x: op.x ?? 0.5, y: op.y ?? 0.5,
-            widthRatio: op.widthRatio ?? 0.34, primary: op.primary || "#f5c451", stroke: op.stroke || "#111111"
+            widthRatio: op.widthRatio ?? 0.30, primary: op.primary || "#f5c451", stroke: op.stroke || "#1e2d24"
           });
         }
-      } else if (op.op === "add_text") {
-        const x = (op.x !== undefined ? op.x : 0.5) * W;
-        const y = (op.y !== undefined ? op.y : 0.5) * H;
-        const fs = Math.round(op.fontSize || Math.min(W, H) * 0.065);
-        const tb = new fabric.Textbox(op.text || "文字", {
-          left: x, top: y, width: W * 0.84,
-          fontSize: fs, fontFamily: op.fontFamily || "Noto Sans TC",
-          fontWeight: op.role === "title" ? "900" : "700",
-          fill: op.color || "#ffffff",
-          stroke: op.stroke || null, strokeWidth: op.strokeWidth || 0, paintFirst: "stroke",
-          shadow: op.role === "title" ? new fabric.Shadow({ color: "rgba(0,0,0,0.55)", blur: 14, offsetX: 0, offsetY: 4 }) : null,
-          backgroundColor: op.bgColor || "",
-          textAlign: op.align || "center", originX: "center", originY: "center",
-          lineHeight: 1.22, splitByGrapheme: true, role: op.role || "body"
-        });
-        canvas.add(tb); ensureFont(tb);
       } else if (op.op === "update_text") {
         const texts = canvas.getObjects().filter(o => isText(o));
         let targets = [];
@@ -1715,7 +2494,6 @@ const PosterStudio = (() => {
         }
         targets.forEach(t => {
           if (op.text !== undefined) t.set("text", op.text);
-          if (op.replaceFrom && op.replaceTo !== undefined) t.set("text", (t.text || "").replace(op.replaceFrom, op.replaceTo));
           if (op.fontSize) t.set("fontSize", Math.max(10, op.fontSize));
           if (op.fontSizeDelta) t.set("fontSize", Math.max(10, t.fontSize + op.fontSizeDelta));
           if (op.color) t.set("fill", op.color);
@@ -1727,26 +2505,14 @@ const PosterStudio = (() => {
           if (op.dy) t.set("top", t.top + op.dy);
           if (t.initDimensions) t.initDimensions();
           t.setCoords();
-
-          /* 若更新的是資訊卡或膠囊標籤，同步調整底框尺寸與位置 */
           if (t.role === "info") {
             const bg = canvas.getObjects().find(o => o.isInfoCardBg);
             if (bg) { bg.set({ left: t.left, top: t.top, height: Math.round((t.height || 100) + t.fontSize * 1.6) }); bg.setCoords(); }
-          } else if (t.role === "badge" || t.role === "cta") {
-            const pbg = canvas.getObjects().find(o => o.role === `${t.role}_bg`);
-            if (pbg) {
-              const nw = Math.min(W * 0.88, Math.max(200, (t.text || "").length * t.fontSize * 1.08 + 50));
-              pbg.set({ left: t.left, top: t.top, width: nw }); pbg.setCoords();
-            }
           }
         });
       } else if (op.op === "delete_object") {
         const tg = op.target;
-        canvas.getObjects().filter(o => {
-          if (tg === "frame") return o.isFrame;
-          if (tg === "scrim") return o.isScrim;
-          return o.role === tg || o.role === `${tg}_bg`;
-        }).forEach(o => canvas.remove(o));
+        canvas.getObjects().filter(o => tg === "frame" ? o.isFrame : (o.role === tg || o.role === `${tg}_bg`)).forEach(o => canvas.remove(o));
       }
     });
     enforceLayerOrder();
@@ -1763,22 +2529,26 @@ const PosterStudio = (() => {
     chatHistory.push({ role: "user", text: userText });
 
     const btn = $("pChatSendBtn"); btn.disabled = true; btn.textContent = "思考中";
-    const thinkingEl = appendChat("ai", "正在呼叫 AI 設計大腦規劃文案、時間地點與構圖…");
+    const thinkingEl = appendChat("ai", "正在結合先前對話記憶規劃畫面與排版…");
 
     try {
       const state = getCanvasStateForAI();
-      const styleHint = $("pChatStyle").value || "";
-      const quality = $("pQualityMode").value || "draft";
-      const plan = await AIBrain.handlePosterChat(userText, state, chatHistory, styleHint);
+      const plan = await AIBrain.handlePosterChat(userText, state, designMemory, chatHistory);
+
+      /* 立即更新持久化記憶與頂部記憶標籤列 */
+      if (plan.updatedMemory) {
+        designMemory = plan.updatedMemory;
+        renderMemoryTags();
+      }
 
       thinkingEl.textContent = plan.reply || "已更新設計。";
-      chatHistory.push({ role: "ai", text: plan.reply || "已更新設計。" });
-
       const brainTag = plan._brainName || "設計大腦";
       const metaEl = document.createElement("div"); metaEl.className = "m-meta";
       metaEl.textContent = `大腦：${brainTag}`;
       thinkingEl.appendChild(metaEl);
 
+      /* 1. 若需要生成或更新純淨無字底圖 */
+      let bgUpdated = false;
       if (plan.image_action && plan.image_action !== "none" && plan.image_prompt_en) {
         const useSeed = plan.keep_seed ? lastBgSeed : rand();
         let refToPass = attachedRefDataUrl;
@@ -1801,26 +2571,51 @@ const PosterStudio = (() => {
         }
 
         const genRes = await ImageGenEngine.generate({
-          prompt: plan.image_prompt_en, width: W, height: H, seed: useSeed, quality,
-          refDataUrl: refToPass, strength: 0.65,
+          prompt: plan.image_prompt_en, width: W, height: H, seed: useSeed,
+          refDataUrl: refToPass, strength: 0.68,
           onProgress: msg => { metaEl.textContent = `大腦：${brainTag} · ${msg}`; }
         });
         lastBgSeed = genRes.seed;
         lastBgPromptEn = plan.image_prompt_en;
-        lastBgPromptZh = plan.image_action === "generate" ? userText : `${lastBgPromptZh}，${userText}`;
         await setPosterBgImage(genRes.dataUrl);
-        metaEl.textContent = `大腦：${brainTag} · 繪圖：${genRes.engine} · Seed ${genRes.seed}`;
+        bgUpdated = true;
+        metaEl.textContent = `大腦：${brainTag} · 繪圖：${genRes.engine} · ${bgTone.topLight ? "亮底深字配色" : "暗底白金配色"}`;
       }
 
-      if (plan.clear_layout || (plan.layout_ops && plan.layout_ops.length)) {
-        applyLayoutOps(plan.layout_ops, !!plan.clear_layout);
+      /* 2. 若是 DM 模式且需要同步/重建零重疊自適應排版（或剛換了新底圖需要重新適配亮暗色） */
+      if (designMemory.mode === "dm" && (plan.sync_dm_layout || (bgUpdated && !canvas.getObjects().some(o => isText(o))))) {
+        syncDMLayoutFromMemory(designMemory);
+      } else if (bgUpdated && designMemory.mode === "dm") {
+        /* 換底圖時同步更新漸層遮罩以符合新圖明暗，保留使用者手動移過的文字 */
+        addAdaptiveScrim();
+        enforceLayerOrder();
+        canvas.requestRenderAll();
       }
+
+      /* 3. 套用精準文字/SVG 微調操作 */
+      if (plan.layout_ops && plan.layout_ops.length) {
+        applyLayoutOps(plan.layout_ops);
+      }
+
+      chatHistory.push({ role: "ai", text: plan.reply || "已更新設計。", meta: metaEl.textContent });
       pushHistory();
     } catch (e) {
       thinkingEl.textContent = "處理時發生錯誤：" + e.message;
     } finally {
       btn.disabled = false; btn.textContent = "送出";
     }
+  }
+
+  function startNewPosterSession() {
+    if (chatHistory.length && !confirm("確定清除目前對話記憶並開始全新海報／圖片設計？")) return;
+    designMemory = createEmptyMemory();
+    chatHistory = [];
+    lastBgPromptEn = ""; lastBgSeed = rand();
+    bgTone = { topLight: false, botLight: false };
+    renderMemoryTags();
+    renderChatLogFromHistory();
+    canvas.clear(); canvas.backgroundColor = "#1e2430";
+    canvas.requestRenderAll(); pushHistory();
   }
 
   /* ---- 基本元件與 OCR ---- */
@@ -1853,8 +2648,7 @@ const PosterStudio = (() => {
     const s = Math.min(W, H), pad = Math.round(s * 0.032);
     if (style === "border") {
       const r1 = new fabric.Rect({ left: pad, top: pad, width: W - pad * 2, height: H - pad * 2, fill: "transparent", stroke: "rgba(245,196,81,0.85)", strokeWidth: 4, rx: 10, ry: 10, selectable: false, evented: false, isFrame: true, name: "海報外框" });
-      const r2 = new fabric.Rect({ left: pad + 9, top: pad + 9, width: W - (pad + 9) * 2, height: H - (pad + 9) * 2, fill: "transparent", stroke: "rgba(255,255,255,0.35)", strokeWidth: 1.5, rx: 6, ry: 6, selectable: false, evented: false, isFrame: true, name: "海報內框" });
-      canvas.add(r1, r2);
+      canvas.add(r1);
     } else if (style === "parchment") {
       const old = canvas.getObjects().find(o => o.isTexOverlay);
       if (old) { canvas.remove(old); canvas.requestRenderAll(); return; }
@@ -1915,17 +2709,16 @@ const PosterStudio = (() => {
       const split = await extractSubjectAndCleanBg(cv.toDataURL("image/jpeg", 0.94));
       o.setSrc(split.fgDataUrl, () => {
         o.set({ isPosterBg: false, isSplitSubject: true, name: "去背主角層" });
-        canvas.requestRenderAll(); queueSave();
-        $("pImgStatus").textContent = "去背完成";
+        canvas.requestRenderAll(); queueSave(); $("pImgStatus").textContent = "去背完成";
       });
     } catch (e) { $("pImgStatus").textContent = "去背失敗：" + e.message; }
   }
 
-  /* ---- 多頁、復原、自動存檔 ---- */
+  /* ---- 多頁、復原、自動存檔（包含完整對話紀錄與設計記憶） ---- */
   function snapshot() {
-    if (!canvas) return { W, H, pages, cur, lastBgPromptZh, lastBgPromptEn, lastBgSeed };
+    if (!canvas) return { W, H, pages, cur, designMemory, chatHistory, lastBgPromptEn, lastBgSeed, bgTone };
     pages[cur] = canvas.toJSON(EXTRA);
-    return { W, H, pages, cur, lastBgPromptZh, lastBgPromptEn, lastBgSeed };
+    return { W, H, pages, cur, designMemory, chatHistory: chatHistory.slice(-30), lastBgPromptEn, lastBgSeed, bgTone };
   }
   function pushHistory() {
     const snap = JSON.stringify(snapshot()); updateThumb();
@@ -1933,7 +2726,7 @@ const PosterStudio = (() => {
     history = history.slice(0, hIndex + 1); history.push(snap);
     if (history.length > 35) history.shift();
     hIndex = history.length - 1;
-    kvSet("poster_project", snap).catch(() => {});
+    kvSet("poster_project_v3", snap).catch(() => {});
     $("pUndo").disabled = hIndex <= 0; $("pRedo").disabled = hIndex >= history.length - 1;
   }
   function queueSave() { if (restoring) return; clearTimeout(saveTimer); saveTimer = setTimeout(pushHistory, 300); }
@@ -1951,7 +2744,12 @@ const PosterStudio = (() => {
     const p = typeof data === "string" ? JSON.parse(data) : data;
     if (!p || !p.pages) return;
     pages = p.pages; cur = Math.max(0, Math.min(p.cur || 0, pages.length - 1)); thumbs = [];
-    lastBgPromptZh = p.lastBgPromptZh || ""; lastBgPromptEn = p.lastBgPromptEn || ""; lastBgSeed = p.lastBgSeed || rand();
+    designMemory = Object.assign(createEmptyMemory(), p.designMemory || {});
+    chatHistory = Array.isArray(p.chatHistory) ? p.chatHistory : [];
+    lastBgPromptEn = p.lastBgPromptEn || ""; lastBgSeed = p.lastBgSeed || rand();
+    bgTone = p.bgTone || { topLight: false, botLight: false };
+    renderMemoryTags();
+    renderChatLogFromHistory();
     setSize(p.W || 744, p.H || 1039);
     loadPageJSON(pages[cur], () => {
       if (record) pushHistory();
@@ -1959,8 +2757,8 @@ const PosterStudio = (() => {
       updateThumb();
     });
   }
-  function undo() { if (hIndex > 0) { hIndex--; loadState(history[hIndex], false); kvSet("poster_project", history[hIndex]).catch(() => {}); } }
-  function redo() { if (hIndex < history.length - 1) { hIndex++; loadState(history[hIndex], false); kvSet("poster_project", history[hIndex]).catch(() => {}); } }
+  function undo() { if (hIndex > 0) { hIndex--; loadState(history[hIndex], false); kvSet("poster_project_v3", history[hIndex]).catch(() => {}); } }
+  function redo() { if (hIndex < history.length - 1) { hIndex++; loadState(history[hIndex], false); kvSet("poster_project_v3", history[hIndex]).catch(() => {}); } }
 
   function updateThumb() {
     if (!canvas) return;
@@ -2160,10 +2958,10 @@ const PosterStudio = (() => {
 
   function bindUI() {
     [
-      "幫我做一張聖誕晚會DM，12/24晚上7點，地點台中市民廣場，免費入場，有交換禮物和樂團",
-      "時間改成12/25晚上6點半，地點改在勤美草悟道",
-      "標題放大換金色宋體，加上復古徽章SVG",
-      "背景改成下雪夜晚加暖黃串燈"
+      "做一張週末市集海報，溫暖水彩手繪風，時間12/20 14:00，地點台中市民廣場，免費入場",
+      "地點改在勤美草悟道，加上現場有手工甜點與駐唱",
+      "背景改成黃昏夕陽加上暖黃串燈",
+      "畫風改成吉卜力手繪動畫風"
     ].forEach(txt => {
       const b = document.createElement("button"); b.className = "chip"; b.textContent = txt.length > 22 ? txt.slice(0, 22) + "…" : txt; b.title = txt;
       b.onclick = () => { $("pChatInput").value = txt; $("pChatInput").focus(); };
@@ -2176,6 +2974,7 @@ const PosterStudio = (() => {
       $("pSvgSwatches").appendChild(sw);
     });
 
+    $("pNewChatBtn").onclick = startNewPosterSession;
     $("pChatSendBtn").onclick = sendPosterChat;
     $("pChatInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPosterChat(); } });
     $("pChatRefBtn").onclick = () => $("pChatRefFile").click();
@@ -2245,7 +3044,7 @@ const PosterStudio = (() => {
     $("pZoomIn").onclick = () => { zoom = Math.min(4, zoom * 1.2); applyZoom(); };
     $("pZoomOut").onclick = () => { zoom = Math.max(0.05, zoom / 1.2); applyZoom(); };
     $("pFit").onclick = fit;
-    $("pNew").onclick = () => { if (!confirm("確定清空圖片海報畫布？")) return; pages = [blankPage()]; cur = 0; thumbs = []; loadPageJSON(pages[0], pushHistory); };
+    $("pNew").onclick = () => { if (!confirm("確定清空畫布？（對話記憶保留，若要清除記憶請按「🆕 新對話」）")) return; pages = [blankPage()]; cur = 0; thumbs = []; loadPageJSON(pages[0], pushHistory); };
     $("pExportBtn").onclick = exportPoster;
 
     $("pPgAdd").onclick = () => { snapshot(); updateThumb(); pages.splice(cur + 1, 0, blankPage()); thumbs.splice(cur + 1, 0, null); cur++; loadPageJSON(pages[cur], pushHistory); };
@@ -2337,7 +3136,7 @@ const PosterStudio = (() => {
 })();
 
 /* =====================================================================
-   2. 🦴 MeshRigEngine（14×14 骨骼網格變形 ＋ 支援背景靜止/主角獨立變形 ＋ WebM 錄製）
+   2. 🦴 MeshRigEngine（14×14 骨骼網格變形 ＋ 靜態背景/主角分離 ＋ WebM 錄製）
    ===================================================================== */
 const MeshRigEngine = (() => {
   const GRID_N = 14;
@@ -2562,7 +3361,7 @@ const MeshRigEngine = (() => {
 })();
 
 /* =====================================================================
-   3. 🎬 AnimStudio（對話式動畫導演 ＋ 10 分鐘多幕時間軸）
+   3. 🎬 AnimStudio（連續記憶動畫導演 ＋ 10 分鐘多幕時間軸）
    ===================================================================== */
 const AnimStudio = (() => {
   let W = 1280, H = 720, totalDuration = 600;
@@ -2570,6 +3369,11 @@ const AnimStudio = (() => {
   let isPlaying = true, isRecording = false, currentTime = 0, lastNow = performance.now(), rafId = null;
   let chatHistory = [], draggingPinKey = null;
   const imgCache = new Map();
+
+  function createEmptyAnimMemory() {
+    return { subject: "", styleLabel: "", styleEn: "", lighting: "", extraVisuals: [] };
+  }
+  let animMemory = createEmptyAnimMemory();
 
   function makeEmptyScene(idx = 0, dur = 600) {
     return {
@@ -2590,26 +3394,52 @@ const AnimStudio = (() => {
     return null;
   }
 
+  function renderAnimMemoryTags() {
+    const box = $("aMemoryTags"); if (!box) return;
+    const tags = [];
+    if (animMemory.subject) tags.push(`主體：${animMemory.subject.slice(0, 12)}`);
+    if (animMemory.styleLabel) tags.push(`風格：${animMemory.styleLabel}`);
+    if (animMemory.lighting) tags.push(`光影：${animMemory.lighting}`);
+    if (scenes.length > 1) tags.push(`共 ${scenes.length} 幕`);
+    if (!tags.length) {
+      box.innerHTML = `<span class="mtag empty">🧠 尚無動畫記憶，開始對話後會記住角色、風格與分鏡</span>`;
+      return;
+    }
+    box.innerHTML = tags.map(t => `<span class="mtag">${t}</span>`).join("");
+  }
+
+  function renderAnimChatFromHistory() {
+    const log = $("aChatLog"); if (!log) return;
+    log.innerHTML = "";
+    if (!chatHistory.length) {
+      appendChat("ai", "你好！請直接輸入動畫主角、動作與風格（例如：「日系動漫風，我在飛機上做飛翔動作」）。\n之後的所有對話都會延續同一部動畫與風格，可以隨時微調動作幅度、改場景光影、加字幕或新增下一幕！");
+      return;
+    }
+    chatHistory.forEach(m => appendChat(m.role, m.text, m.meta || ""));
+  }
+
   function init() {
     scenes = [makeEmptyScene(0, totalDuration)];
     bindUI();
-    kvGet("anim_project").then(saved => { if (saved) loadState(saved); else syncUI(); }).catch(() => syncUI());
+    kvGet("anim_project_v3").then(saved => { if (saved) loadState(saved); else { renderAnimMemoryTags(); syncUI(); } }).catch(() => { renderAnimMemoryTags(); syncUI(); });
     startLoop();
   }
 
-  function saveLocal() { kvSet("anim_project", JSON.stringify(exportState())).catch(() => {}); }
-  function exportState() { return { W, H, totalDuration, curIdx, scenes }; }
+  function saveLocal() { kvSet("anim_project_v3", JSON.stringify(exportState())).catch(() => {}); }
+  function exportState() { return { W, H, totalDuration, curIdx, scenes, animMemory, chatHistory: chatHistory.slice(-30) }; }
 
   function loadState(data) {
     const d = typeof data === "string" ? JSON.parse(data) : data;
     if (!d || !Array.isArray(d.scenes) || !d.scenes.length) return;
     W = d.W || 1280; H = d.H || 720; totalDuration = d.totalDuration || 600;
     scenes = d.scenes; curIdx = Math.max(0, Math.min(d.curIdx || 0, scenes.length - 1));
+    animMemory = Object.assign(createEmptyAnimMemory(), d.animMemory || {});
+    chatHistory = Array.isArray(d.chatHistory) ? d.chatHistory : [];
     $("aCanvas").width = W; $("aCanvas").height = H;
     const opt = [...$("aSizePreset").options].find(o => o.value === `${W}x${H}`);
     if (opt) $("aSizePreset").value = opt.value;
     $("aTotalDur").value = String(totalDuration);
-    syncUI();
+    renderAnimMemoryTags(); renderAnimChatFromHistory(); syncUI();
   }
 
   function importFromPoster({ bgDataUrl, fgDataUrl, width, height, promptZh }) {
@@ -2620,11 +3450,21 @@ const AnimStudio = (() => {
     sc.prompt_zh = promptZh || sc.prompt_zh;
     sc.title = bgDataUrl ? "獨立主角動作幕" : "海報轉動畫幕";
     if (!scenes.length) scenes = [sc];
+    if (promptZh && !animMemory.subject) animMemory.subject = promptZh;
     $("aEngineBadge").textContent = bgDataUrl ? "14×14 骨骼 · 雙層分離（只動主角）" : "14×14 骨骼引擎";
     appendChat("ai", bgDataUrl
       ? "已接收拆解好的「獨立去背主角層 ＋ 靜態背景層」，現在骨骼動作只會驅動主角，背景不會扭曲。"
       : "已載入海報畫面並綁定 14×14 骨骼動作。");
-    saveLocal(); syncUI();
+    renderAnimMemoryTags(); saveLocal(); syncUI();
+  }
+
+  function startNewAnimSession() {
+    if (chatHistory.length && !confirm("確定清除動畫記憶並開始全新一部動畫？")) return;
+    animMemory = createEmptyAnimMemory();
+    chatHistory = [];
+    scenes = [makeEmptyScene(0, totalDuration)];
+    curIdx = 0; currentTime = 0;
+    renderAnimMemoryTags(); renderAnimChatFromHistory(); saveLocal(); syncUI();
   }
 
   function appendChat(role, text, meta = "") {
@@ -2737,7 +3577,7 @@ const AnimStudio = (() => {
           drawSubtitle(ctx, scene, localTime, segDur);
         } else {
           ctx.fillStyle = "#64748b"; ctx.font = "bold 24px 'Noto Sans TC', sans-serif"; ctx.textAlign = "center";
-          ctx.fillText("在左側「💬 導演對話」輸入動畫指令，或從海報頁「送到動畫綁骨骼」", W / 2, H / 2);
+          ctx.fillText("在左側「💬 導演對話」輸入動畫指令與風格，或從海報頁送入主角", W / 2, H / 2);
         }
       }
       rafId = requestAnimationFrame(step);
@@ -2746,12 +3586,9 @@ const AnimStudio = (() => {
   }
 
   async function generateSceneImage(sc, onProg) {
-    const en = sc.prompt_en || await compileAccurateVisualPrompt(sc.prompt_zh, $("aChatStyle").value, false);
+    const en = sc.prompt_en || await compilePureSceneFromMemory({ ...animMemory, subject: sc.prompt_zh || animMemory.subject }, false);
     sc.prompt_en = en;
-    const res = await ImageGenEngine.generate({
-      prompt: en, width: W, height: H, seed: sc.seed || rand(),
-      quality: $("aQualityMode")?.value || "draft", onProgress: onProg
-    });
+    const res = await ImageGenEngine.generate({ prompt: en, width: W, height: H, seed: sc.seed || rand(), onProgress: onProg });
     sc.seed = res.seed; sc.bgDataUrl = ""; sc.dataUrl = res.dataUrl;
     $("aEngineBadge").textContent = `14×14 骨骼 · ${res.engine}`;
     saveLocal(); syncUI();
@@ -2765,7 +3602,7 @@ const AnimStudio = (() => {
     appendChat("user", userText); chatHistory.push({ role: "user", text: userText });
 
     const btn = $("aChatSendBtn"); btn.disabled = true; btn.textContent = "思考中";
-    const aiMsg = appendChat("ai", "正在解析動作與分鏡指令…");
+    const aiMsg = appendChat("ai", "正在延續動畫記憶規劃動作與分鏡…");
 
     try {
       const curSc = scenes[curIdx] || scenes[0];
@@ -2774,10 +3611,10 @@ const AnimStudio = (() => {
         currentHasImage: !!(curSc?.dataUrl || curSc?.bgDataUrl), currentAction: curSc?.actionMode,
         currentAmps: curSc?.amps, currentPromptZh: curSc?.prompt_zh, currentSubtitle: curSc?.subtitle
       };
-      const plan = await AIBrain.handleAnimChat(userText, state, chatHistory, $("aChatStyle").value);
-      aiMsg.textContent = plan.reply || "已更新動畫。";
-      chatHistory.push({ role: "ai", text: plan.reply || "已更新動畫。" });
+      const plan = await AIBrain.handleAnimChat(userText, state, animMemory, chatHistory);
+      if (plan.updatedMemory) { animMemory = plan.updatedMemory; renderAnimMemoryTags(); }
 
+      aiMsg.textContent = plan.reply || "已更新動畫。";
       if (plan.set_total_duration) { totalDuration = plan.set_total_duration; $("aTotalDur").value = String(totalDuration); }
       const brainTag = plan._brainName || "動畫導演";
       const metaEl = document.createElement("div"); metaEl.className = "m-meta";
@@ -2823,6 +3660,8 @@ const AnimStudio = (() => {
           saveLocal(); syncUI();
         }
       }
+      chatHistory.push({ role: "ai", text: plan.reply || "已更新動畫。", meta: metaEl.textContent });
+      renderAnimMemoryTags(); saveLocal();
     } catch (e) { aiMsg.textContent = "指令處理失敗：" + e.message; }
     finally { btn.disabled = false; btn.textContent = "送出"; }
   }
@@ -2853,12 +3692,13 @@ const AnimStudio = (() => {
   }
 
   function bindUI() {
-    ["我在飛機上做飛翔動作", "一隻狗狂叫", "羅馬宣教，在雅典分4幕", "手腳動作大一點，字幕改成：迎風展翅", "新增一幕：在星空下奔跑"].forEach(txt => {
+    ["日系動漫風，我在飛機上做飛翔動作", "寫實攝影風，一隻狗在公園草地狂叫", "手腳動作大一點，字幕改成：迎風展翅", "改成黃昏夕陽下，新增第二幕"].forEach(txt => {
       const b = document.createElement("button"); b.className = "chip"; b.textContent = txt;
       b.onclick = () => { $("aChatInput").value = txt; $("aChatInput").focus(); };
       $("aQuickChips").appendChild(b);
     });
 
+    $("aNewChatBtn").onclick = startNewAnimSession;
     $("aChatSendBtn").onclick = sendAnimChat;
     $("aChatInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAnimChat(); } });
 
@@ -2915,7 +3755,7 @@ const AnimStudio = (() => {
     $("aDupSceneBtn").onclick = () => { const cp = JSON.parse(JSON.stringify(scenes[curIdx])); cp.id = "sc-" + Date.now(); cp.title += " (複本)"; scenes.splice(curIdx + 1, 0, cp); rebalanceDurations(totalDuration); selectScene(curIdx + 1); };
     $("aDelSceneBtn").onclick = () => { if (scenes.length < 2) return; scenes.splice(curIdx, 1); curIdx = Math.min(curIdx, scenes.length - 1); rebalanceDurations(totalDuration); };
     $("aExpandMultiBtn").onclick = () => {
-      const base = scenes[curIdx]?.prompt_zh || $("aChatInput").value.trim() || "主角在雅典衛城宣教";
+      const base = scenes[curIdx]?.prompt_zh || animMemory.subject || $("aChatInput").value.trim() || "主角在雅典衛城宣教";
       $("aChatInput").value = `${base}分4幕`; sendAnimChat();
     };
 
